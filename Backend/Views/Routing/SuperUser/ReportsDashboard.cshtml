@@ -1,0 +1,1673 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Timesheet Dashboard with Advanced Analytics</title>
+    <!-- Fomantic UI CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.2/semantic.min.js"></script>
+    <style type="text/css">
+        .ui.container {
+            min-width: auto !important;
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding: 0 !important;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 1em;
+        }
+
+        .ui.table {
+            margin: 0;
+            min-width: 650px; /* Minimum width to ensure readability */
+        }
+
+        .ui.form .field > label {
+            display: block;
+            margin: 0 0 .28571429rem 0;
+            color: rgba(0, 0, 0, .87);
+            font-size: 1.2em;
+            font-weight: 700;
+            text-transform: none;
+        }
+
+        .ui.dropdown:not(.button) > .default.text {
+            color: rgba(191, 191, 191, .87);
+            font-size: medium;
+        }
+
+        .ui.dropdown > .text {
+            display: inline-block;
+            transition: none;
+            font-size: medium;
+        }
+
+        /* Fix for Project Time Distribution section */
+        #project-chart .ui.segment, #task-chart .ui.segment {
+            width: 100%;
+            height: 100%;
+            padding: 15px;
+        }
+
+        /* Fix for progress bars and labels */
+        .time-distribution-progress {
+            position: relative;
+            margin-bottom: 25px !important;
+            height: 20px !important;
+        }
+
+            .time-distribution-progress .bar {
+                height: 20px !important;
+            }
+
+            .time-distribution-progress .label {
+                position: absolute;
+                top: 22px !important;
+                left: 0;
+                width: 100%;
+                text-align: left !important;
+                white-space: normal !important;
+                line-height: 1.2 !important;
+                padding-right: 10px !important;
+            }
+
+        /* Make cards consistent height */
+        .project-chart-container, .task-chart-container {
+            height: 300px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .project-container, .task-container {
+            margin-bottom: 15px !important;
+            padding: 5px !important;
+        }
+
+        /* Ensure progress bars have consistent height */
+        .ui.progress {
+            height: 20px !important;
+            min-height: 20px !important;
+            margin: 0 !important;
+        }
+
+            .ui.progress .bar {
+                height: 100% !important;
+                min-height: 20px !important;
+            }
+
+        /* Add scrollbar styling */
+        .project-chart-container::-webkit-scrollbar,
+        .task-chart-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .project-chart-container::-webkit-scrollbar-track,
+        .task-chart-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .project-chart-container::-webkit-scrollbar-thumb,
+        .task-chart-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+            .project-chart-container::-webkit-scrollbar-thumb:hover,
+            .task-chart-container::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+        /* Timeline responsiveness */
+        #project-timeline {
+            overflow-x: auto;
+            padding-bottom: 15px;
+        }
+
+        /* Matrix responsiveness */
+        #task-matrix {
+            overflow-x: auto;
+            max-width: 100%;
+        }
+
+        /* Heatmap responsiveness */
+        #productivity-heatmap {
+            overflow-x: auto;
+            max-width: 100%;
+        }
+
+        @*Responsive fixes*@
+        @@media only screen and (max-width: 768px) {
+            .ui.statistics {
+                flex-wrap: wrap;
+            }
+
+                .ui.statistics .statistic {
+                    flex: 1 1 50%;
+                    margin: 0 0 1em 0 !important;
+                    min-width: 150px;
+                }
+
+            .ui.buttons {
+                flex-wrap: wrap;
+            }
+
+                .ui.buttons .button {
+                    margin-bottom: 0.5em;
+                    border-radius: 0.28571429rem !important;
+                }
+        }
+    </style>
+    <style type="text/css">
+        /* Center modal and make it size to fit content while respecting viewport */
+        #defaulters-modal.ui.modal {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            width: fit-content !important;
+            max-width: 90vw !important;
+            height: fit-content !important;
+            max-height: 85vh !important;
+            margin: 0 !important;
+            transition: none !important;
+        }
+
+        #defaulters-modal .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        #defaulters-modal .modal-title {
+            font-size: 2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            white-space: nowrap;
+        }
+
+        #defaulters-modal .modal-filter-input {
+            max-width: 320px;
+            width: 100%;
+        }
+
+        #defaulters-modal .content {
+            overflow: auto !important;
+            max-height: calc(85vh - 7rem) !important; /* account for header/actions */
+        }
+
+        #defaulters-modal .ui.accordion .content {
+        }
+
+        #defaulters-modal .ui.accordion .title {
+            cursor: pointer !important;
+        }
+
+            #defaulters-modal .ui.accordion .title strong {
+                font-weight: 700 !important;
+                color: rgba(0,0,0,.87) !important;
+            }
+    </style>
+    <!-- Add required libraries in the header section -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="ui container" style="padding: 0;">
+        <!-- Header Section -->
+        <h1 class="ui blue header" style="margin-top: 0;">
+            <i class="blue clock outline icon"></i>
+            <div class="content">
+                Employee Timesheet & Analytics Dashboard
+                <div class="sub header">Track time and visualize performance</div>
+            </div>
+        </h1>
+
+        <!-- Navigation Tabs -->
+        <div class="ui tabular menu">
+            <a class="active item blue" data-tab="dashboard">
+                <i class="dashboard icon"></i> Dashboard
+            </a>
+            <a class="item purple" data-tab="analytics">
+                <i class="chart line icon"></i> Advanced Analytics
+            </a>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div class="ui bottom attached active tab segment" data-tab="dashboard">
+            <!-- Filter Controls -->
+            <div class="ui segment yellow">
+                <div class="ui form">
+                    <div class="two fields">
+                        <div class="field">
+                            <label>Filter by Engagement</label>
+                            <div class="ui selection dropdown" id="project-filter">
+                                <input type="hidden" name="engagement">
+                                <i class="dropdown icon"></i>
+                                <div class="default text">All Engagements</div>
+                                <div class="menu">
+                                    <div class="item" data-value="">All Engagements</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Date Range</label>
+                            <div class="two fields">
+                                <div class="field">
+                                    <input type="date" id="start-date" placeholder="Start Date">
+                                </div>
+                                <div class="field">
+                                    <input type="date" id="end-date" placeholder="End Date">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ui buttons">
+                        <button class="ui blue button" id="apply-filters">
+                            <i class="filter icon"></i> Apply Filters
+                        </button>
+                        <button class="ui green button" id="reset-filters">
+                            <i class="undo icon"></i> Reset Filters
+                        </button>
+                        <button class="ui teal button" onclick="generateReport('timeUtilization')">
+                            <i class="file excel outline icon"></i> Export to Excel
+                        </button>
+                        <button class="ui olive button" onclick="generateReport('timeUtilizationPdf')">
+                            <i class="file pdf outline icon"></i> Export to PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Statistics -->
+            <div class="ui four statistics" style="margin: 1em 0;">
+                <div class="blue statistic">
+                    <div class="value" id="total-employees">0</div>
+                    <div class="label">Employees</div>
+                </div>
+                <div class="green statistic">
+                    <div class="value" id="total-hours">0</div>
+                    <div class="label">Total Hours</div>
+                </div>
+                <div class="yellow statistic">
+                    <div class="value" id="total-tasks">0</div>
+                    <div class="label">Tasks</div>
+                </div>
+                <div class="blue statistic">
+                    <div class="value" id="total-projects">0</div>
+                    <div class="label">Projects</div>
+                </div>
+            </div>
+
+            <!-- Detailed Data Table -->
+            <div class="ui segment blue" id="timesheet-details" style="position: relative;">
+                <!-- Loader and dimmer for the table area -->
+                <div id="tableLoaderDimmer" class="ui active inverted dimmer" style="display: none; z-index: 10;">
+                    <div class="ui large text loader">Loading data...</div>
+                </div>
+                <h3 class="ui dividing header">Timesheet Details</h3>
+
+                <!-- Timesheet Defaulters Button -->
+                <div style="margin-bottom: 1em;">
+                    <button class="ui red button" id="check-defaulters">
+                        <i class="exclamation triangle icon"></i>
+                        Check Timesheet Defaulters
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table class="ui celled structured table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Total Hours</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timesheet-data">
+                            <!-- Data will be inserted here via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics Tab -->
+        <div class="ui bottom attached tab segment" data-tab="analytics">
+            <div class="ui purple segment">
+                <h3 class="ui dividing header">Advanced Data Visualizations</h3>
+
+                <!-- Team Collaboration Metrics -->
+                <div class="ui segment">
+                    <div class="ui grid">
+                        <div class="sixteen wide column">
+                            <h4 class="ui header">
+                                <i class="users icon"></i>
+                                Team Collaboration Metrics
+                                <div class="sub header">Performance and collaboration insights for team managers</div>
+                            </h4>
+                        </div>
+                    </div>
+                    <div class="ui info message">
+                        <div class="header">Understanding Team Collaboration Metrics</div>
+                        <div class="content" style="margin-top: 10px;">
+                            <div class="ui list">
+                                <div class="item">
+                                    <i class="user circle icon"></i>
+                                    <div class="content">
+                                        <div class="header">Direct Reports</div>
+                                        <div class="description">Number of team members directly reporting to the manager</div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <i class="folder open icon"></i>
+                                    <div class="content">
+                                        <div class="header">Active Projects</div>
+                                        <div class="description">Number of current projects under management</div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <i class="chart line icon"></i>
+                                    <div class="content">
+                                        <div class="header">Collaboration Score</div>
+                                        <div class="description">Calculated based on:</div>
+                                        <div class="list" style="margin-top: 5px;">
+                                            <div class="item"><i class="check circle icon"></i> Task completion rate (40%)</div>
+                                            <div class="item"><i class="project diagram icon"></i> Project diversity (30%)</div>
+                                            <div class="item"><i class="users icon"></i> Team size management (15%)</div>
+                                            <div class="item"><i class="clock outline icon"></i> Hours contribution (15%)</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ui four statistics mini" style="margin: 1em 0; justify-content: center;">
+                        <div class="statistic">
+                            <div class="value" style="color: #2185d0;">90-100</div>
+                            <div class="label">EXCELLENT</div>
+                        </div>
+                        <div class="statistic">
+                            <div class="value" style="color: #21ba45;">75-89</div>
+                            <div class="label">GOOD</div>
+                        </div>
+                        <div class="statistic">
+                            <div class="value" style="color: #fbbd08;">60-74</div>
+                            <div class="label">FAIR</div>
+                        </div>
+                        <div class="statistic">
+                            <div class="value" style="color: #db2828;">&lt;60</div>
+                            <div class="label">NEEDS IMPROVEMENT</div>
+                        </div>
+                    </div>
+                    <div id="collaboration-metrics-table"></div>
+                </div>
+
+                <!-- Employee Productivity Heatmap -->
+                <div class="ui segment">
+                    <h4 class="ui header">Employee Productivity Heatmap</h4>
+                    <div class="ui stackable two column grid">
+                        <div class="column" id="productivity-heatmap" style="height: fit-content; background-color: #f9f9f9; border-radius: 8px; margin-top: 15px;"></div>
+
+                        <div class="column">
+                            <div class="ui segment">
+                                <h5 class="ui header">Task Efficiency Analysis</h5>
+                                <div id="task-efficiency-list" class="ui list"></div>
+                                <h5 class="ui header" style="margin-top: 20px;">Productivity Insights</h5>
+                                <div id="productivity-insights" class="ui bulleted list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Task Distribution -->
+                <div class="ui segment">
+                    <h4 class="ui header">Project-Task Distribution Matrix</h4>
+
+                    <!-- Project Selection Dropdown -->
+                    <!-- Matrix Table Section -->
+                    <div class="table-container" style="margin-bottom: 2em;">
+                        <div id="task-matrix">
+                            <!-- Matrix table will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Insights Section -->
+                    <div class="ui segments">
+                        <!-- Task Distribution Insights -->
+                        <div class="ui segment">
+                            <h5 class="ui header">Task Distribution Insights</h5>
+                            <div id="task-distribution-insights" class="ui tiny statistics" style="margin: 1em 2em;"></div>
+                        </div>
+                        <!-- Project Focus Areas -->
+                        <div class="ui segment">
+                            <h5 class="ui header">Project Focus Areas</h5>
+                            <div id="project-focus-areas" class="ui list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inline loading spinner and dimmer -->
+        <div id="loadingDimmer" class="ui page dimmer">
+            <div class="ui large text loader">Loading data...</div>
+        </div>
+
+        <!-- Timesheet Defaulters Modal -->
+        <div class="ui modal" id="defaulters-modal">
+            <div class="header">
+                <div class="modal-title">
+                    <i class="exclamation triangle icon"></i>
+                    Timesheet Defaulters Report
+                </div>
+                <div class="ui icon input modal-filter-input">
+                    <input type="text" id="defaulters-filter" placeholder="Filter by name...">
+                    <i class="search icon"></i>
+                </div>
+            </div>
+            <div class="content">
+                <div id="defaulters-content">
+                    <!-- Content will be loaded here -->
+                </div>
+            </div>
+            <div class="actions">
+                <div class="ui button" onclick="$('#defaulters-modal').modal('hide')">Close</div>
+            </div>
+        </div>
+
+        <!-- Add Chart.js to the header section -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        <script>
+            // Initialize global variables
+            var allData = [];
+            var filteredData = null;
+            var currentPage = 1;
+            const rowsPerPage = 10;
+            var selectedID = 4;
+
+            $(document).ready(function() {
+                console.log('Initializing dashboard...');
+
+                // Initialize UI components with default behavior
+                $('.ui.dropdown').dropdown();
+                $('.ui.checkbox').checkbox();
+
+                // Initialize tabs
+                $('.menu .item').tab({
+                    onVisible: function(tabPath) {
+                        console.log('Tab changed to:', tabPath);
+                        if (tabPath === 'dashboard') {
+                            if (!allData || allData.length === 0) {
+                                console.log('No data found, fetching data...');
+                                fetchTimesheetData();
+                            } else {
+                                console.log('Using existing data...');
+                                displayFilteredData(currentPage);
+                            }
+                        } else if (tabPath === 'analytics') {
+                            renderAnalytics();
+                        }
+                    }
+                });
+
+                // Initial data load
+                console.log('Triggering initial data load...');
+                fetchTimesheetData();
+            });
+
+            // Function to safely format date
+            function formatDate(dateString) {
+                    if (!dateString) return '';
+                try {
+                    const date = new Date(dateString);
+                    if (isNaN(date.getTime())) return '';
+                    return date.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                    });
+                } catch (error) {
+                    console.error('Error formatting date:', error);
+                    return '';
+                }
+            }
+
+            // Function to parse CSV data
+            function parseCSV(csvText) {
+                try {
+                    console.log('Parsing CSV:', csvText.substring(0, 200) + '...'); // Log first 200 chars
+
+                    const lines = csvText.trim().split('\n');
+                    if (lines.length === 0) {
+                        console.error('No lines found in CSV');
+                        return [];
+                    }
+
+                    const headers = lines[0].split(',').map(h => h.trim());
+                    console.log('CSV Headers:', headers);
+
+                    const result = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        if (!lines[i].trim()) continue; // Skip empty lines
+
+                        const currentLine = lines[i].split(',');
+                        if (currentLine.length !== headers.length) {
+                            console.warn(`Line ${i} has different number of values than headers. Line: ${lines[i]}`);
+                            continue;
+                        }
+
+                        const obj = {};
+                        headers.forEach((header, index) => {
+                            obj[header] = currentLine[index] ? currentLine[index].trim() : '';
+                        });
+                        result.push(obj);
+                    }
+
+                    console.log(`Parsed ${result.length} rows from CSV`);
+                    return result;
+                } catch (error) {
+                    console.error('Error parsing CSV:', error);
+                    return [];
+                }
+            }
+
+            // Function to fetch data from API
+            function fetchTimesheetData() {
+                console.log('Fetching timesheet data...');
+                // Show loader and prevent scrolling in the table area
+                $('#tableLoaderDimmer').show();
+                $('#timesheet-details').css('pointer-events', 'none');
+                $('#timesheet-details').css('overflow', 'hidden');
+                $.ajax({
+                    url: '/api/Reports/timesheetsummary/' + selectedID,
+                    method: 'GET',
+                    timeout: 300000, // 5 minutes
+                    success: function(response) {
+                        console.log('Raw API Response:', response);
+
+                        // Parse response into array of objects
+                        let data;
+                        if (typeof response === 'string') {
+                            try {
+                                // First try to parse as JSON
+                                data = JSON.parse(response);
+                                if (Array.isArray(data)) {
+                                    console.log('Successfully parsed JSON response');
+                                } else if (data && typeof data === 'object' && data.data) {
+                                    data = data.data;
+                                } else {
+                                    // If not valid JSON array, try CSV
+                                    data = parseCSV(response);
+                                }
+                            } catch (e) {
+                                console.log('Response is not JSON, trying CSV parse');
+                                data = parseCSV(response);
+                            }
+                        } else if (Array.isArray(response)) {
+                            data = response;
+                        } else if (response && typeof response === 'object') {
+                            data = response.data || [];
+                        } else {
+                            data = [];
+                        }
+
+                        console.log('Processed Data:', data);
+
+                        if (!Array.isArray(data) || data.length === 0) {
+                            console.error('No valid data received');
+                            $('#timesheet-data').html(`
+                                <tr>
+                                    <td colspan="10" class="center aligned">
+                                        <div class="ui warning message">
+                                            <div class="header">No Data Available</div>
+                                            <p>No timesheet records found.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `);
+                            return;
+                        }
+
+                        // Store data globally
+                        window.allData = data;
+                        allData = data;
+                        filteredData = null;
+                        currentPage = 1;
+
+                        // Update UI
+                        console.log('Updating UI with data...');
+                        updateStatistics(data);
+                        populateFilters(data);
+                        displayFilteredData(currentPage);
+                        renderAnalytics();
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error fetching data:', error);
+                        console.error('Status:', status);
+                        console.error('Response:', xhr.responseText);
+                        $('#timesheet-data').html(`
+                            <tr>
+                                <td colspan="10" class="center aligned">
+                                    <div class="ui negative message">
+                                        <div class="header">Error Loading Data</div>
+                                        <p>There was an error loading the timesheet data. Please try again later.</p>
+                                        <p>Error: ${error}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        `);
+                        window.allData = [];
+                        allData = [];
+                    },
+                    complete: function() {
+                        $('#tableLoaderDimmer').hide();
+                        $('#timesheet-details').css('pointer-events', '');
+                        $('#timesheet-details').css('overflow', '');
+                    }
+                });
+            }
+
+            // Function to generate Excel report
+            function generateExcelReport(reportTitle) {
+                const dataToUse = window.filteredData || allData;
+                if (!dataToUse || dataToUse.length === 0) {
+                    throw new Error('No data available for export');
+                }
+
+                try {
+                    // Group data by employee -> project -> tasks
+                    const employeeGroups = {};
+                    dataToUse.forEach(item => {
+                        const employee = item['Employee Name'] || 'Unknown';
+                        const project = item['Engagement Name'] || 'Unassigned';
+                        const taskName = item['Task Name'] || 'Unnamed Task';
+                        const hours = parseFloat(item['Total Hours'] || 0);
+
+                        if (!employeeGroups[employee]) {
+                            employeeGroups[employee] = {
+                                totalHours: 0,
+                                projects: {}
+                            };
+                        }
+
+                        if (!employeeGroups[employee].projects[project]) {
+                            employeeGroups[employee].projects[project] = {
+                                totalHours: 0,
+                                tasks: {}
+                            };
+                        }
+
+                        if (!employeeGroups[employee].projects[project].tasks[taskName]) {
+                            employeeGroups[employee].projects[project].tasks[taskName] = 0;
+                        }
+
+                        employeeGroups[employee].totalHours += hours;
+                        employeeGroups[employee].projects[project].totalHours += hours;
+                        employeeGroups[employee].projects[project].tasks[taskName] += hours;
+                    });
+
+                    // Create worksheet data with formatting
+                    const wsData = [];
+                    const styles = [];
+
+                    // Add title with formatting
+                    wsData.push([reportTitle]);
+                    styles.push([{ font: { bold: true, size: 14 }, alignment: { horizontal: 'center' } }]);
+                    wsData.push([]); // Empty row
+                    styles.push([]);
+
+                    // Add headers with formatting
+                    wsData.push(['Name', 'Type', 'Hours']);
+                    styles.push([
+                        { font: { bold: true }, fill: { fgColor: { rgb: '4167B8' } }, font: { color: { rgb: 'FFFFFF' } } },
+                        { font: { bold: true }, fill: { fgColor: { rgb: '4167B8' } }, font: { color: { rgb: 'FFFFFF' } } },
+                        { font: { bold: true }, fill: { fgColor: { rgb: '4167B8' } }, font: { color: { rgb: 'FFFFFF' } } }
+                    ]);
+
+                    // Sort and add data with formatting
+                    Object.entries(employeeGroups)
+                        .sort(([, a], [, b]) => b.totalHours - a.totalHours)
+                        .forEach(([employee, employeeData]) => {
+                            // Add employee row
+                            wsData.push([employee, 'Employee Total', employeeData.totalHours.toFixed(2)]);
+                            styles.push([
+                                { font: { bold: true }, fill: { fgColor: { rgb: 'E6E6E6' } } },
+                                { font: { bold: true }, fill: { fgColor: { rgb: 'E6E6E6' } } },
+                                { font: { bold: true }, fill: { fgColor: { rgb: 'E6E6E6' } } }
+                            ]);
+
+                            // Sort and add projects
+                            Object.entries(employeeData.projects)
+                                .sort(([, a], [, b]) => b.totalHours - a.totalHours)
+                                .forEach(([project, projectData]) => {
+                                    // Add project row
+                                    wsData.push(['', project, projectData.totalHours.toFixed(2)]);
+                                    styles.push([
+                                        {},
+                                        { font: { bold: true }, fill: { fgColor: { rgb: 'F2F2F2' } } },
+                                        { font: { bold: true }, fill: { fgColor: { rgb: 'F2F2F2' } } }
+                                    ]);
+
+                                    // Sort and add tasks
+                                    Object.entries(projectData.tasks)
+                                        .sort(([, a], [, b]) => b - a)
+                                        .forEach(([task, hours]) => {
+                                            wsData.push(['', task, hours.toFixed(2)]);
+                                            styles.push([{}, {}, {}]);
+                                        });
+                                });
+
+                            // Add empty row between employees
+                            wsData.push([]);
+                            styles.push([]);
+                        });
+
+                    // Create workbook and worksheet
+                    const wb = XLSX.utils.book_new();
+                    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+                    // Apply styles
+                    if (!ws['!cols']) ws['!cols'] = [];
+                    ws['!cols'] = [
+                        { wch: 30 }, // Name column
+                        { wch: 40 }, // Type column
+                        { wch: 15 }  // Hours column
+                    ];
+
+                    // Apply cell styles
+                    for (let i = 0; i < wsData.length; i++) {
+                        for (let j = 0; j < wsData[i].length; j++) {
+                            const cellRef = XLSX.utils.encode_cell({ r: i, c: j });
+                            if (!ws[cellRef]) ws[cellRef] = {};
+                            if (styles[i] && styles[i][j]) {
+                                ws[cellRef].s = styles[i][j];
+                            }
+                        }
+                    }
+
+                    // Add worksheet to workbook and save
+                    XLSX.utils.book_append_sheet(wb, ws, 'Timesheet Report');
+                    XLSX.writeFile(wb, 'Timesheet_Report.xlsx');
+
+                } catch (error) {
+                    console.error('Error generating Excel:', error);
+                    throw new Error('Failed to generate Excel report: ' + error.message);
+                }
+            }
+
+            // Function to generate PDF report
+            function generatePdfReport(reportTitle) {
+                const dataToUse = window.filteredData || allData;
+                if (!dataToUse || dataToUse.length === 0) {
+                    throw new Error('No data available for export');
+                }
+
+                try {
+                    // Group data by employee -> project -> tasks
+                    const employeeGroups = {};
+                    dataToUse.forEach(item => {
+                        const employee = item['Employee Name'] || 'Unknown';
+                        const project = item['Engagement Name'] || 'Unassigned';
+                        const taskName = item['Task Name'] || 'Unnamed Task';
+                        const hours = parseFloat(item['Total Hours'] || 0);
+
+                        if (!employeeGroups[employee]) {
+                            employeeGroups[employee] = {
+                                totalHours: 0,
+                                projects: {}
+                            };
+                        }
+
+                        if (!employeeGroups[employee].projects[project]) {
+                            employeeGroups[employee].projects[project] = {
+                                totalHours: 0,
+                                tasks: {}
+                            };
+                        }
+
+                        if (!employeeGroups[employee].projects[project].tasks[taskName]) {
+                            employeeGroups[employee].projects[project].tasks[taskName] = 0;
+                        }
+
+                        employeeGroups[employee].totalHours += hours;
+                        employeeGroups[employee].projects[project].totalHours += hours;
+                        employeeGroups[employee].projects[project].tasks[taskName] += hours;
+                    });
+
+                    // Create PDF document
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+
+                    // Add title
+                    doc.setFontSize(16);
+                    doc.text(reportTitle, 14, 20);
+
+                    // Prepare table data with styling
+                    const tableData = [];
+                    Object.entries(employeeGroups)
+                        .sort(([, a], [, b]) => b.totalHours - a.totalHours)
+                        .forEach(([employee, employeeData]) => {
+                            // Add employee row
+                            tableData.push([
+                                { content: employee, styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+                                { content: 'Employee Total', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+                                { content: employeeData.totalHours.toFixed(2), styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }
+                            ]);
+
+                            // Sort and add projects
+                            Object.entries(employeeData.projects)
+                                .sort(([, a], [, b]) => b.totalHours - a.totalHours)
+                                .forEach(([project, projectData]) => {
+                                    // Add project row
+                                    tableData.push([
+                                        { content: '', styles: { fillColor: [242, 242, 242] } },
+                                        { content: project, styles: { fontStyle: 'bold', fillColor: [242, 242, 242] } },
+                                        { content: projectData.totalHours.toFixed(2), styles: { fontStyle: 'bold', fillColor: [242, 242, 242] } }
+                                    ]);
+
+                                    // Sort and add tasks
+                                    Object.entries(projectData.tasks)
+                                        .sort(([, a], [, b]) => b - a)
+                                        .forEach(([task, hours]) => {
+                                            tableData.push(['', task, hours.toFixed(2)]);
+                                        });
+                                });
+
+                            // Add empty row between employees
+                            tableData.push([{ content: '', colSpan: 3 }]);
+                        });
+
+                    // Add table to PDF with styling
+                    doc.autoTable({
+                        startY: 30,
+                        head: [[
+                            { content: 'Name', styles: { fillColor: [65, 103, 184], textColor: 255, fontStyle: 'bold' } },
+                            { content: 'Type', styles: { fillColor: [65, 103, 184], textColor: 255, fontStyle: 'bold' } },
+                            { content: 'Hours', styles: { fillColor: [65, 103, 184], textColor: 255, fontStyle: 'bold' } }
+                        ]],
+                        body: tableData,
+                        theme: 'grid',
+                        styles: {
+                            fontSize: 10,
+                            cellPadding: 3,
+                            overflow: 'linebreak',
+                            valign: 'middle'
+                        },
+                        columnStyles: {
+                            0: { cellWidth: 60 },
+                            1: { cellWidth: 80 },
+                            2: { cellWidth: 30 }
+                        }
+                    });
+
+                    // Save the PDF
+                    doc.save('Timesheet_Report.pdf');
+
+                } catch (error) {
+                    console.error('Error generating PDF:', error);
+                    throw new Error('Failed to generate PDF report: ' + error.message);
+                }
+            }
+
+            // Update the generateReport function to handle errors better
+            function generateReport(reportType) {
+                $('#loadingDimmer').dimmer('show');
+
+                try {
+                    const dataToUse = window.filteredData || allData;
+                    if (!Array.isArray(dataToUse) || dataToUse.length === 0) {
+                        throw new Error('No data available for export. Please ensure there is data to export.');
+                    }
+
+                    // Get the current filter values for the report title
+                    const project = $('#project-filter').dropdown('get value') || 'All Projects';
+                    const startDate = $('#start-date').val() || 'Start';
+                    const endDate = $('#end-date').val() || 'End';
+                    const reportTitle = `Timesheet Report (${project} - ${startDate} to ${endDate})`;
+
+                    if (reportType === 'timeUtilization') {
+                        generateExcelReport(reportTitle);
+                    } else if (reportType === 'timeUtilizationPdf') {
+                        generatePdfReport(reportTitle);
+                    }
+                } catch (error) {
+                    console.error('Error generating report:', error);
+                    alert('Error generating report: ' + error.message);
+                } finally {
+                    $('#loadingDimmer').dimmer('hide');
+                }
+            }
+
+            // Function to display filtered data with task details
+            function displayFilteredData() {
+                const dataToUse = window.filteredData || allData;
+                const tbody = $('#timesheet-data');
+                tbody.empty();
+
+                if (dataToUse.length === 0) {
+                    tbody.append(`
+                        <tr>
+                            <td colspan="2" class="center aligned">
+                                <div class="ui message">
+                                    <div class="header">No Data Found</div>
+                                    <p>No records match the selected filters.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    `);
+                    return;
+                }
+
+                // Group data by employee -> project -> tasks
+                const employeeGroups = {};
+                dataToUse.forEach(item => {
+                    const employee = item['Employee Name'] || 'Unknown';
+                    const project = item['Engagement Name'] || 'Unassigned';
+                    const taskName = item['Task Name'] || 'Unnamed Task';
+                    const hours = parseFloat(item['Total Hours'] || 0);
+
+                    if (!employeeGroups[employee]) {
+                        employeeGroups[employee] = {
+                            totalHours: 0,
+                            projects: {}
+                        };
+                    }
+
+                    if (!employeeGroups[employee].projects[project]) {
+                        employeeGroups[employee].projects[project] = {
+                            totalHours: 0,
+                            tasks: {}
+                        };
+                    }
+
+                    if (!employeeGroups[employee].projects[project].tasks[taskName]) {
+                        employeeGroups[employee].projects[project].tasks[taskName] = 0;
+                    }
+
+                    employeeGroups[employee].totalHours += hours;
+                    employeeGroups[employee].projects[project].totalHours += hours;
+                    employeeGroups[employee].projects[project].tasks[taskName] += hours;
+                });
+
+                // Sort employees by total hours
+                const sortedEmployees = Object.entries(employeeGroups)
+                    .sort(([, a], [, b]) => b.totalHours - a.totalHours);
+
+                // Display each employee with their projects and tasks
+                sortedEmployees.forEach(([employee, data], empIndex) => {
+                    const employeeId = `employee-${empIndex}`;
+
+                    // Create the main employee row
+                        tbody.append(`
+                        <tr class="employee-row">
+                            <td class="selectable" onclick="toggleProjects('${employeeId}')">
+                                <i class="plus square outline icon"></i>
+                                <strong>${employee}</strong>
+                                </td>
+                            <td>${data.totalHours.toFixed(2)}</td>
+                        </tr>
+                    `);
+
+                    // Sort projects by total hours
+                    const sortedProjects = Object.entries(data.projects)
+                        .sort(([, a], [, b]) => b.totalHours - a.totalHours);
+
+                    // Create projects container
+                    sortedProjects.forEach(([project, projectData], projIndex) => {
+                        const projectId = `${employeeId}-project-${projIndex}`;
+
+                        tbody.append(`
+                            <tr class="project-row ${employeeId}" style="display: none;">
+                                <td class="selectable" onclick="toggleTasks('${projectId}')" style="padding-left: 2em;">
+                                    <i class="plus square outline icon"></i>
+                                    ${project}
+                                </td>
+                                <td>${projectData.totalHours.toFixed(2)}</td>
+                            </tr>
+                        `);
+
+                        // Sort tasks by hours
+                        const sortedTasks = Object.entries(projectData.tasks)
+                            .sort(([, a], [, b]) => b - a);
+
+                        // Create tasks rows
+                        sortedTasks.forEach(([task, hours]) => {
+                        tbody.append(`
+                                <tr class="task-row ${projectId}" style="display: none;">
+                                    <td style="padding-left: 4em;">
+                                        ${task}
+                                    </td>
+                                    <td>${hours.toFixed(2)}</td>
+                            </tr>
+                        `);
+                        });
+                    });
+                });
+            }
+
+            // Toggle functions for expanding/collapsing rows
+            function toggleProjects(employeeId) {
+                const projectRows = $(`.${employeeId}`);
+                const icon = $(`tr:has([onclick="toggleProjects('${employeeId}')"])`).find('i');
+
+                if (projectRows.is(':visible')) {
+                    projectRows.hide();
+                    $(`.task-row[class*="${employeeId}"]`).hide();
+                    icon.removeClass('minus').addClass('plus');
+                } else {
+                    projectRows.show();
+                    icon.removeClass('plus').addClass('minus');
+                }
+            }
+
+            function toggleTasks(projectId) {
+                const taskRows = $(`.${projectId}`);
+                const icon = $(`tr:has([onclick="toggleTasks('${projectId}')"])`).find('i');
+
+                if (taskRows.is(':visible')) {
+                    taskRows.hide();
+                    icon.removeClass('minus').addClass('plus');
+                } else {
+                    taskRows.show();
+                    icon.removeClass('plus').addClass('minus');
+                }
+            }
+
+            // Function to update statistics
+            function updateStatistics(data) {
+                console.log('Updating statistics with data length:', data.length);
+                if (!Array.isArray(data)) {
+                    console.error('updateStatistics: Expected array but got:', typeof data);
+                    return;
+                }
+
+                const uniqueEmployees = new Set(data.map(item => item['Employee Name']));
+                const uniqueProjects = new Set(data.map(item => item['Engagement Name']));
+                const uniqueTasks = new Set(data.map(item => item['Task Name']));
+                const totalHours = data.reduce((sum, item) => sum + parseFloat(item['Total Hours'] || 0), 0);
+
+                $('#total-employees').text(uniqueEmployees.size);
+                $('#total-projects').text(uniqueProjects.size);
+                $('#total-tasks').text(uniqueTasks.size);
+                $('#total-hours').text(totalHours.toFixed(2));
+            }
+
+            // Function to populate filters
+            function populateFilters(data) {
+                console.log('Populating filters with data length:', data.length);
+                if (!Array.isArray(data)) {
+                    console.error('populateFilters: Expected array but got:', typeof data);
+                    return;
+                }
+
+                // Clear existing options
+                const $menu = $('#project-filter .menu');
+                $menu.empty().append('<div class="item" data-value="">All Engagements</div>');
+
+                // Get unique projects and sort them alphabetically
+                const projects = Array.from(new Set(data.map(item => item['Engagement Name']).filter(Boolean))).sort();
+
+                // Add project options
+                projects.forEach(proj => {
+                    $menu.append(`<div class="item" data-value="${proj}">${proj}</div>`);
+                });
+
+                // Initialize date pickers with min/max dates from data
+                try {
+                    const dates = data
+                        .map(item => {
+                            const date = item['Date'];
+                            if (!date) return null;
+                            const parsedDate = new Date(date);
+                            return isNaN(parsedDate.getTime()) ? null : parsedDate;
+                        })
+                        .filter(date => date !== null);
+
+                    if (dates.length > 0) {
+                        const minDate = new Date(Math.min.apply(null, dates));
+                        const maxDate = new Date(Math.max.apply(null, dates));
+
+                        $('#start-date').attr({
+                            'min': minDate.toISOString().split('T')[0],
+                            'max': maxDate.toISOString().split('T')[0]
+                        });
+
+                        $('#end-date').attr({
+                            'min': minDate.toISOString().split('T')[0],
+                            'max': maxDate.toISOString().split('T')[0]
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error setting date range:', error);
+                }
+
+                // Refresh dropdown
+                $('.ui.dropdown').dropdown('refresh');
+            }
+
+            // Custom parser for 'Entry Date' in dd-MM-yyyy HH:mm:ss format
+            function parseEntryDate(dateStr) {
+                if (!dateStr) return null;
+                // Split date and time
+                const [datePart] = dateStr.split(' ');
+                const [dd, mm, yyyy] = datePart.split('-');
+                return new Date(`${yyyy}-${mm}-${dd}T00:00:00`);
+            }
+
+            // Event handler for filters
+            $('#apply-filters').click(function() {
+                const projectFilter = $('#project-filter').dropdown('get value');
+                const startDate = $('#start-date').val();
+                const endDate = $('#end-date').val();
+
+                let filteredData = allData;
+
+                if (projectFilter || startDate || endDate) {
+                    filteredData = allData.filter(row => {
+                        // Use custom parser for dd-MM-yyyy HH:mm:ss
+                        const rowDate = parseEntryDate(row['EntryDate']);
+                        const start = startDate ? new Date(startDate) : null;
+                        const end = endDate ? new Date(endDate) : null;
+
+                        const matchesProject = !projectFilter || row['Engagement Name'] === projectFilter;
+                        const matchesDate = (!start || (rowDate && rowDate >= start)) && (!end || (rowDate && rowDate <= end));
+
+                        return matchesProject && matchesDate;
+                    });
+                }
+
+                // Update the global filtered data
+                window.filteredData = filteredData;
+
+                // Update UI
+                displayFilteredData();
+                updateStatistics(filteredData);
+            });
+
+            // Reset filters
+            $('#reset-filters').click(function() {
+                $('#project-filter').dropdown('clear');
+                $('#start-date').val('');
+                $('#end-date').val('');
+                window.filteredData = null;
+                displayFilteredData(); // Show all data
+                updateStatistics(allData);
+            });
+
+            // Timesheet Defaulters Button Click Handler
+            $('#check-defaulters').click(function() {
+                $('#loadingDimmer').dimmer('show');
+
+                $.ajax({
+                    url: '/api/Reports/gettsdefaulters',
+                    method: 'GET',
+                    timeout: 300000, // 5 minutes
+                    success: function(response) {
+                        console.log('Defaulters API Response:', response);
+                        console.log('Response type:', typeof response);
+                        console.log('Response keys:', Object.keys(response || {}));
+
+                        // Parse response
+                        let data;
+                        if (typeof response === 'string') {
+                            try {
+                                data = JSON.parse(response);
+                            } catch (e) {
+                                console.error('Error parsing defaulters response:', e);
+                                data = [];
+                            }
+                        } else if (Array.isArray(response)) {
+                            data = response;
+                        } else if (response && typeof response === 'object') {
+                            // Check if response has a data property or if it's the data itself
+                            if (response.data) {
+                                data = response.data;
+                            } else if (Array.isArray(response)) {
+                                data = response;
+                            } else {
+                                // If response is an object but not an array, try to extract data
+                                data = Object.values(response).filter(item => typeof item === 'object');
+                            }
+                        } else {
+                            data = [];
+                        }
+
+                        console.log('Parsed data:', data);
+                        console.log('Data type:', typeof data);
+                        console.log('Data length:', Array.isArray(data) ? data.length : 'Not an array');
+                        if (Array.isArray(data) && data.length > 0) {
+                            console.log('First item:', data[0]);
+                            console.log('First item keys:', Object.keys(data[0]));
+                        }
+
+                        if (!Array.isArray(data) || data.length === 0) {
+                            $('#defaulters-content').html(`
+                                <div class="ui positive message">
+                                    <div class="header">No Defaulters Found</div>
+                                    <p>All users have submitted their timesheets on time.</p>
+                                </div>
+                            `);
+                        } else {
+                            // Group data by user
+                            const userGroups = {};
+                            console.log('Processing data items...');
+                            data.forEach((item, index) => {
+                                console.log(`Item ${index}:`, item);
+                                console.log(`Item ${index} keys:`, Object.keys(item));
+
+                                const userName = item['user'] || item['User'] || item['Employee Name'] || item['UserName'] || 'Unknown User';
+                                const duration = item['duration'] || item['Duration'] || 'Unknown Duration';
+
+                                console.log(`Item ${index} - userName: "${userName}", duration: "${duration}"`);
+
+                                if (!userGroups[userName]) {
+                                    userGroups[userName] = [];
+                                }
+                                userGroups[userName].push(duration);
+                            });
+
+                            console.log('Final userGroups:', userGroups);
+                            console.log('Number of unique users:', Object.keys(userGroups).length);
+                            Object.entries(userGroups).forEach(([user, timesheets]) => {
+                                console.log(`User: ${user}, Timesheets: ${timesheets.length}`);
+                            });
+
+                            // Generate HTML for grouped data (sorted alphabetically by user)
+                            let html = '<div class="ui styled accordion">';
+                            const sortedEntries = Object.entries(userGroups).sort(([a],[b]) => a.localeCompare(b));
+                            sortedEntries.forEach(([userName, timesheets], index) => {
+                                html += `
+                                    <div class="title">
+                                        <i class="dropdown icon"></i>
+                                        <i class="user circle icon"></i>
+                                        <strong>${userName}</strong>
+                                        <span class="ui small label">${timesheets.length} missing timesheet${timesheets.length > 1 ? 's' : ''}</span>
+                                    </div>
+                                    <div class="content">
+                                        <div class="ui list">
+                                `;
+
+                                timesheets.forEach(duration => {
+                                    html += `
+                                        <div class="item">
+                                            <i class="calendar times icon"></i>
+                                            <div class="content">
+                                                <div class="header">${duration}</div>
+                                            </div>
+                                        </div>
+                                    `;
+                                });
+
+                                html += `
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            html += '</div>';
+
+                            $('#defaulters-content').html(html);
+                            console.log('Generated HTML length:', html.length);
+                            console.log('Generated HTML preview:', html.substring(0, 500) + '...');
+
+                            // Initialize accordion functionality
+                            $('.ui.accordion').accordion();
+
+                            // Wire up filter by name (hide/show without opening any accordion)
+                            $('#defaulters-filter').off('input').on('input', function(){
+                                const q = $(this).val().toLowerCase();
+                                const $accordion = $('#defaulters-content .ui.accordion');
+                                const $titles = $accordion.find('.title');
+                                const $contents = $accordion.find('.content');
+
+                                // Reset all to collapsed state and visible
+                                $titles.removeClass('active').show();
+                                $contents.removeClass('active').css('display','none');
+
+                                // Apply filter
+                                $titles.each(function(){
+                                    const $title = $(this);
+                                    const $content = $title.next('.content');
+                                    const nameText = $title.text().toLowerCase();
+                                    const match = nameText.includes(q);
+                                    if (match) {
+                                        $title.show();
+                                        // keep collapsed
+                                        $content.hide();
+                                    } else {
+                                        $title.hide();
+                                        $content.hide();
+                                    }
+                                });
+                            });
+                        }
+
+                        // Show the modal (force refresh and center before show)
+                        const $modal = $('#defaulters-modal');
+                        $modal.modal({
+                            observeChanges: true,
+                            transition: 'fade',
+                            onVisible: function() {
+                                // Ensure proper centering after DOM paint
+                                requestAnimationFrame(function(){
+                                    $modal.css({ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' });
+                                });
+                            },
+                            onHide: function() {
+                                // Reset CSS to prevent jump to left during closing animation
+                                $modal.css({ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' });
+                            }
+                        }).modal('refresh').modal('show');
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error fetching defaulters:', error);
+                        $('#defaulters-content').html(`
+                            <div class="ui negative message">
+                                <div class="header">Error Loading Data</div>
+                                <p>There was an error loading the timesheet defaulters data.</p>
+                                <p>Error: ${error}</p>
+                            </div>
+                        `);
+                        const $modal = $('#defaulters-modal');
+                        $modal.modal({
+                            observeChanges: true,
+                            transition: 'fade',
+                            onVisible: function() {
+                                requestAnimationFrame(function(){
+                                    $modal.css({ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' });
+                                });
+                            },
+                            onHide: function() {
+                                $modal.css({ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' });
+                            }
+                        }).modal('refresh').modal('show');
+                    },
+                    complete: function() {
+                        $('#loadingDimmer').dimmer('hide');
+                    }
+                });
+            });
+
+            // Add after fetchTimesheetData and before $(document).ready
+            function renderAnalytics() {
+                // Use allData for all analytics
+                const data = window.allData || [];
+                if (!Array.isArray(data) || data.length === 0) {
+                    $('#collaboration-metrics-table').html('<div class="ui warning message">No data available.</div>');
+                    $('#productivity-heatmap').html('<div class="ui warning message">No data available.</div>');
+                    $('#task-efficiency-list').html('');
+                    $('#productivity-insights').html('');
+                    $('#task-matrix').html('<div class="ui warning message">No data available.</div>');
+                    $('#task-distribution-insights').html('');
+                    $('#project-focus-areas').html('');
+                    $('#project-select-container').remove();
+                    return;
+                }
+
+                // 1. Team Collaboration Metrics Table (show only 2 Excellent, 1 Good, 1 Fair, 2 Needs Improvement)
+                const managers = {};
+                data.forEach(row => {
+                    const primaryManager = row['Primary Manager'];
+                    if (primaryManager) {
+                        if (!managers[primaryManager]) {
+                            managers[primaryManager] = {
+                                team: new Set(),
+                                projects: new Set(),
+                                tasks: 0,
+                                hours: 0
+                            };
+                        }
+                        // Add team member
+                        managers[primaryManager].team.add(row['Employee Name']);
+                        // Add project
+                        managers[primaryManager].projects.add(row['Engagement Name']);
+                        // Add tasks and hours
+                        managers[primaryManager].tasks++;
+                        managers[primaryManager].hours += parseFloat(row['Total Hours'] || 0);
+                    }
+                });
+                console.log('Raw managers data:', managers);
+                let collabArr = Object.entries(managers).map(([manager, m]) => {
+                    const teamSize = m.team.size;
+                    const projectCount = m.projects.size;
+                    const score = Math.round(
+                        (Math.min(projectCount*10,100)*0.5) +
+                        (Math.min(teamSize*10,100)*0.25) +
+                        (Math.min(m.hours,100)*0.25)
+                    );
+                    let color = score>=90?'green':score>=75?'blue':score>=60?'yellow':'red';
+                    let label = score>=90?'Excellent':score>=75?'Good':score>=60?'Fair':'Needs Improvement';
+                    return {manager, teamSize, projectCount, score, color, label};
+                });
+                console.log('Collaboration array before filtering:', collabArr);
+                // Sort by score descending
+                collabArr.sort((a,b)=>b.score-a.score);
+
+                if (collabArr.length === 0) {
+                    $('#collaboration-metrics-table').html('<div class="ui warning message">No primary managers found in the data.</div>');
+                } else {
+                    let collabTable = `<div class="table-container"><table class="ui celled structured table"><thead><tr><th>Manager</th><th class="center aligned">Team Size</th><th class="center aligned">Active Projects</th><th class="center aligned">Collaboration Score</th></tr></thead><tbody>`;
+                    collabArr.forEach(row => {
+                        collabTable += `<tr><td>${row.manager}</td><td class="center aligned"><div class="ui small label"><i class="users icon"></i> ${row.teamSize}</div></td><td class="center aligned"><div class="ui small label"><i class="folder open icon"></i> ${row.projectCount}</div></td><td class="center aligned"><div class="ui tiny ${row.color} progress" data-percent="${row.score}"><div class="bar" style="width:${row.score}%"></div><div class="label">${row.score}% <span style='font-size:0.9em;'>(${row.label})</span></div></div></td></tr>`;
+                    });
+                    collabTable += '</tbody></table></div>';
+                    $('#collaboration-metrics-table').html(collabTable);
+                    $('.ui.progress').progress();
+                }
+
+                // 2. Project Timeline Visualization (month-week grouping, concise)
+                function getWeekNumber(date) {
+                    const d = new Date(date);
+                    d.setHours(0,0,0,0);
+                    d.setDate(d.getDate() + 4 - (d.getDay()||7));
+                    const yearStart = new Date(d.getFullYear(),0,1);
+                    return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+                }
+
+                // 3. Employee Productivity Heatmap (add color gradient)
+                const empWeeks = {};
+                data.forEach(row => {
+                    const emp = row['Employee Name'] || 'Unknown';
+                    const week = row['Date'] ? getWeekNumber(row['Date']) : null;
+                    if (!empWeeks[emp]) empWeeks[emp] = {};
+                    if (week) {
+                        if (!empWeeks[emp][week]) empWeeks[emp][week] = 0;
+                        empWeeks[emp][week] += parseFloat(row['Total Hours'] || 0);
+                    }
+                });
+                // Find all weeks for heatmap
+                let allWeeks = Array.from(new Set([].concat(...Object.values(empWeeks).map(w=>Object.keys(w))))).sort((a,b)=>a-b);
+                let heatmapHtml = '<div style="max-width:100%; max-height:350px; overflow:auto;"><table class="ui celled table" style="min-width:600px;">';
+                heatmapHtml += '<thead><tr><th>Employee</th>';
+                allWeeks.forEach(w => { heatmapHtml += `<th>W${w}</th>`; });
+                heatmapHtml += '</tr></thead><tbody>';
+                // Find max for color scaling
+                let maxHour = 0;
+                Object.values(empWeeks).forEach(weeks => { Object.values(weeks).forEach(h => { if (h>maxHour) maxHour=h; }); });
+                Object.entries(empWeeks).forEach(([emp, weeks]) => {
+                    heatmapHtml += `<tr><td>${emp}</td>`;
+                    allWeeks.forEach((w, idx) => {
+                        const hours = weeks[w] || 0;
+                        const color = hours ? `background-color: rgba(33,133,208,${0.15+0.85*(hours/maxHour)}); color:${hours/maxHour>0.5?'#fff':'#222'};` : '';
+                        heatmapHtml += `<td class="center aligned" style="${color}">${hours ? hours.toFixed(2)+'h' : '-'}</td>`;
+                    });
+                    heatmapHtml += '</tr>';
+                });
+                heatmapHtml += '</tbody></table></div>';
+                $('#productivity-heatmap').html(heatmapHtml);
+
+                // 4. Task Efficiency Analysis (top 5 by avg time)
+                const taskTypeStats = {};
+                data.forEach(row => {
+                    const task = row['Task Name'] || 'Unknown';
+                    if (!taskTypeStats[task]) taskTypeStats[task] = { total: 0, count: 0 };
+                    taskTypeStats[task].total += parseFloat(row['Total Hours'] || 0);
+                    taskTypeStats[task].count++;
+                });
+                let effArr = Object.entries(taskTypeStats).map(([task, stat]) => {
+                    const avg = stat.count ? (stat.total/stat.count) : 0;
+                    return {task, avg, total: stat.total};
+                });
+                effArr.sort((a,b)=>b.avg-a.avg);
+                let effHtml = '';
+                effArr.slice(0,5).forEach(({task, avg}) => {
+                    effHtml += `<div class="item"><i class="green check circle icon"></i><div class="content"><div class="header">${task}</div><div class="description">Average time: ${avg.toFixed(2)} hours per task</div></div></div>`;
+                });
+                $('#task-efficiency-list').html(effHtml);
+
+                // 5. Productivity Insights (unchanged)
+                let insights = [];
+                let topPerformer = null, topHours = 0;
+                Object.entries(empWeeks).forEach(([emp, weeks]) => {
+                    Object.values(weeks).forEach(h => { if (h > topHours) { topHours = h; topPerformer = emp; } });
+                });
+                if (topPerformer) insights.push(`${topPerformer} shows highest productivity in a single week (${topHours.toFixed(2)}h)`);
+                let minStd = null, consistentEmp = null;
+                Object.entries(empWeeks).forEach(([emp, weeks]) => {
+                    const vals = Object.values(weeks);
+                    if (vals.length > 1) {
+                        const mean = vals.reduce((a,b)=>a+b,0)/vals.length;
+                        const std = Math.sqrt(vals.reduce((a,b)=>a+Math.pow(b-mean,2),0)/vals.length);
+                        if (minStd === null || std < minStd) { minStd = std; consistentEmp = emp; }
+                    }
+                });
+                if (consistentEmp) insights.push(`${consistentEmp} has the most consistent weekly performance`);
+                let mostCommonTask = effArr.sort((a,b)=>b.total-a.total)[0];
+                if (mostCommonTask) insights.push(`${mostCommonTask.task} is the most frequently worked task type`);
+                let weekTotals = {};
+                Object.values(empWeeks).forEach(weeks => {
+                    Object.entries(weeks).forEach(([w, h]) => { if (!weekTotals[w]) weekTotals[w]=0; weekTotals[w]+=h; });
+                });
+                let bestWeek = Object.entries(weekTotals).sort(([,a],[,b])=>b-a)[0];
+                if (bestWeek) insights.push(`Week ${bestWeek[0]} shows highest overall team productivity (${bestWeek[1].toFixed(2)}h)`);
+                $('#productivity-insights').html(insights.map(i=>`<div class="item">${i}</div>`).join(''));
+
+                // 6,7. Project Task Distribution, Task Distribution Insights, Project Focus Areas (dropdown for project selection)
+                const allProjects = Array.from(new Set(data.map(row=>row['Engagement Name']||'Unassigned')));
+                let selectedProject = $('#project-select').val() || allProjects[0];
+                if (!$('#project-select-container').length) {
+                    $('#task-matrix').before(`<div id='project-select-container' style='margin-bottom:10px;'><select id='project-select' class='ui dropdown'>${allProjects.map(p=>`<option value="${p}">${p}</option>`).join('')}</select></div>`);
+                    $('.ui.dropdown').dropdown();
+                }
+                $('#project-select').val(selectedProject);
+
+                // Matrix for selected project
+                const allTaskTypes = Array.from(new Set(data.map(row=>row['Task Name']||'Unknown')));
+                const matrix = {};
+                allProjects.forEach(p=>{matrix[p]={};allTaskTypes.forEach(t=>matrix[p][t]=0);});
+                data.forEach(row=>{
+                    const p = row['Engagement Name']||'Unassigned';
+                    const t = row['Task Name']||'Unknown';
+                    const hours = parseFloat(row['Total Hours']||0);
+                    if (hours > 0) {
+                        matrix[p][t] = (matrix[p][t] || 0) + hours;
+                    }
+                });
+
+                updateProjectMatrix(selectedProject, allTaskTypes, matrix, allProjects);
+
+                // Dropdown change event
+                $('#project-select').off('change').on('change', function() {
+                    const newSelectedProject = $(this).val();
+                    updateProjectMatrix(newSelectedProject, allTaskTypes, matrix, allProjects);
+                });
+            }
+
+            // Function to update the matrix section based on selected project
+            function updateProjectMatrix(selectedProject, allTaskTypes, matrix, allProjects) {
+                if (!selectedProject || !matrix || !allTaskTypes) {
+                    console.error('Missing required data for matrix update');
+                    return;
+                }
+
+                // Get tasks with hours > 0 for the selected project
+                const tasksWithHours = allTaskTypes.filter(task => matrix[selectedProject][task] > 0);
+
+                if (tasksWithHours.length === 0) {
+                    $('#task-matrix').html('<div class="ui warning message">No tasks found with hours for this project.</div>');
+                    $('#task-distribution-insights').empty();
+                    $('#project-focus-areas').empty();
+                    return;
+                }
+
+                // Update matrix table
+                let matrixHtml = '<div class="table-container"><table class="ui celled structured table" style="width: 100%;"><thead><tr><th>Project</th>';
+                tasksWithHours.forEach(t => {
+                    matrixHtml += `<th class="center aligned">${t}</th>`;
+                });
+                matrixHtml += '</tr></thead><tbody>';
+                matrixHtml += `<tr><td>${selectedProject}</td>`;
+                tasksWithHours.forEach(t => {
+                    const val = matrix[selectedProject][t];
+                    matrixHtml += `<td class="center aligned positive">${val.toFixed(2)}h</td>`;
+                });
+                matrixHtml += '</tr></tbody></table></div>';
+                $('#task-matrix').html(matrixHtml);
+
+                // Task Distribution Insights
+                let taskStatsHtml = '<div class="ui tiny statistics" style="display: flex; flex-wrap: wrap; gap: 1em; justify-content: center;">';
+                const totalHours = tasksWithHours.reduce((sum, t) => sum + matrix[selectedProject][t], 0);
+
+                tasksWithHours.forEach((t, idx) => {
+                    const hours = matrix[selectedProject][t];
+                    const percentage = ((hours / totalHours) * 100).toFixed(1);
+                    const color = ['purple','red','blue','green','yellow','teal'][idx % 6];
+                    const icon = t.toLowerCase().includes('save') ? 'save' :
+                               t.toLowerCase().includes('delete') ? 'trash' :
+                               t.toLowerCase().includes('cloud') ? 'cloud' : 'tasks';
+
+                    taskStatsHtml += `
+                        <div class="statistic" style="margin: 0 !important; flex: 1 1 auto; min-width: 120px; max-width: 200px;">
+                            <div class="value">
+                                <i class="${color} ${icon} icon"></i>
+                                ${hours.toFixed(2)}h
+                            </div>
+                            <div class="label" style="white-space: normal; word-wrap: break-word;">
+                                ${t}<br>
+                                <small>(${percentage}%)</small>
+                        </div>
+                        </div>`;
+                });
+                taskStatsHtml += '</div>';
+                $('#task-distribution-insights').html(taskStatsHtml);
+
+                // Focus areas
+                let focusHtml = '<div class="ui relaxed list">';
+                const sortedTasks = tasksWithHours
+                    .map(t => ({ task: t, hours: matrix[selectedProject][t] }))
+                    .sort((a, b) => b.hours - a.hours);
+
+                if (sortedTasks.length > 0) {
+                    const topTask = sortedTasks[0];
+                    const color = ['blue','green','purple','orange','red','teal'][allProjects.indexOf(selectedProject) % 6];
+                    focusHtml += `
+                        <div class="item">
+                            <i class="${color} circle icon"></i>
+                            <div class="content">
+                                <div class="header">${selectedProject}</div>
+                                <div class="description">
+                                    <p>Primary focus: ${topTask.task} (${topTask.hours.toFixed(2)}h, ${((topTask.hours/totalHours)*100).toFixed(1)}% of total time)</p>
+                                    <p>Total project hours: ${totalHours.toFixed(2)}</p>
+                                    <p>Number of active tasks: ${tasksWithHours.length}</p>
+                            </div>
+                        </div>
+                        </div>`;
+                }
+                focusHtml += '</div>';
+                $('#project-focus-areas').html(focusHtml);
+            }
+        </script>
+    </div>
+</body>
+</html>

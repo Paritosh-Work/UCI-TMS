@@ -1,0 +1,45 @@
+trigger:
+  - main
+ 
+pool:
+  vmImage: 'ubuntu-latest'
+ 
+variables:
+  node_version: '22.x'
+  app_name: 'ucitmsqa2'
+ 
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '$(node_version)'
+    displayName: 'Setup Node.js'
+ 
+  - script: |
+      npm install --force
+      npm run build --if-present
+    displayName: 'Install and Build'
+ 
+  # Skip test step safely (optional)
+  # - script: npm test --if-present
+  #   displayName: 'Run Tests'
+ 
+  - task: ArchiveFiles@2
+    inputs:
+      rootFolderOrFile: 'build'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/build.zip'
+    displayName: 'Archive React Build'
+ 
+  - task: PublishBuildArtifacts@1
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/build.zip'
+      ArtifactName: 'drop'
+    displayName: 'Publish Artifact'
+ 
+  - task: AzureWebApp@1
+    inputs:
+      azureSubscription: 'az-sc-uci-tms-qa'
+      appName: '$(app_name)'
+      package: '$(Build.ArtifactStagingDirectory)/build.zip'
+    displayName: 'Deploy to Azure Web App'

@@ -1,0 +1,2515 @@
+﻿<!DOCTYPE html >
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave Management Dashboard</title>
+    <!-- Fomantic UI CSS -->
+    @* <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.2/dist/semantic.min.css"> *@
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .ui.red.button {
+            margin: 10px;
+        }
+
+        .leave-summary-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            background-color: white;
+            position: relative;
+        }
+
+            .leave-summary-card .circular-progress {
+                width: 120px;
+                height: 120px;
+                margin: 0 auto 15px;
+                position: relative;
+                border-radius: 50%;
+                background: #f0f0f0;
+            }
+
+                .leave-summary-card .circular-progress .progress-value {
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    font-size: 24px;
+                    font-weight: bold;
+                }
+
+            .leave-summary-card.annual {
+                border-top: 4px solid #21ba45;
+                font-size: 15px;
+            }
+
+            .leave-summary-card.sick {
+                border-top: 4px solid #2185d0;
+                font-size: 15px;
+            }
+
+            .leave-summary-card.other {
+                border-top: 4px solid #fbbd08;
+                font-size: 15px;
+            }
+
+        .leave-type-card {
+            border-left: 4px solid;
+            transition: transform 0.2s;
+        }
+
+            .leave-type-card:hover {
+                transform: translateY(-5px);
+            }
+
+        .calendar-cell {
+            height: 100px;
+            overflow: hidden;
+        }
+
+        .calendar-event {
+            padding: 5px;
+            margin-bottom: 5px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+            .status-badge.active {
+                background-color: #21ba45;
+                color: white;
+            }
+
+            .status-badge.inactive {
+                background-color: #db2828;
+                color: white;
+            }
+
+            .status-badge.pending {
+                background-color: #fbbd08;
+                color: white;
+            }
+
+        .color-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+            .tab-content.active {
+                display: block;
+            }
+
+        /* Add these styles to reduce dropdown font size */
+        .ui.dropdown {
+            font-size: 18px;
+        }
+
+            .ui.dropdown .menu {
+                font-size: 18px;
+            }
+
+                .ui.dropdown .menu > .item {
+                    font-size: 18px;
+                }
+
+            .ui.dropdown .text {
+                font-size: 18px;
+            }
+        /* @@media (max-width: 768px) {
+                                            .main-content {
+                                            margin-left: 0;
+                                            padding: 70px 10px 10px;
+                                            }
+                                        } */
+
+        .ui.statistics:first-child {
+            margin-left: 30px;
+            margin-top: 10px;
+        }
+
+        .ui.statistics {
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .statistic {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+            .statistic .value {
+                font-size: 1.5rem !important;
+                margin-bottom: 2px !important;
+            }
+
+            .statistic .label {
+                font-size: 0.7rem !important;
+                margin-bottom: 10px;
+            }
+
+        .ui.styled.accordion .content {
+            background-color: #e4f2fc;
+        }
+
+        .carried-leaves-divider {
+            margin: 10px 0 8px 0;
+            border: 0;
+            height: 1px;
+        }
+
+        .carried-leaves {
+            margin-top: 8px;
+            font-size: 1em;
+            color: #2185d0;
+        }
+
+        .ui.form:not(.initial) .field input:invalid {
+            background: white;
+            border: 1px solid rgba(34, 36, 38, .15);
+        }
+
+        #policyFilters {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        #policyFilters button {
+            position: relative;
+            font-weight: 500;
+            color: black !important;
+            padding: 12px 40px 12px 10px !important; 
+            min-width: 120px;
+            text-align: left;
+            background-color: white !important;
+        }
+
+        #policyFilters button:hover {
+            opacity: 0.9;
+        }
+
+        #policyFilters button.active {
+            border-bottom: 2px solid black;
+            border-radius: 0px;
+            font-weight: 800;
+        }
+
+        .count-badge {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            transform: translateY(-50%); /* Center vertically */
+            background-color: gray;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .search-filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            max-width: 100%;
+        }
+
+        .search-box input {
+            border-radius: 20px !important;
+            padding-left: 15px !important;
+        }
+
+        .user-card-highlight {
+            box-shadow: 0 0 0 0.5px #2185d0 !important;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .ui.three.cards {
+            margin-bottom: 10px;
+        }
+
+        .divider {
+            margin: -5px;
+        }
+
+        #myGrid {
+            width: 100% !important;
+        }
+
+        .label-with-popup {
+            position: relative;
+            display: inline-block;
+            margin-right: 10px;
+            cursor: pointer;
+            
+        }
+
+        .label-text {
+            background-color: rgb(186, 204, 233);
+            color: black;
+            padding: 5px 10px;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .custom-popup {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #fff;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 8px;
+            border-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            white-space: nowrap;
+            margin-top: 5px;
+        }
+
+        .label-with-popup:hover .custom-popup {
+            display: block;
+        }
+
+        .loader-overlay-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4); /* dark fade */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100; /* Ensure it's above modals if needed */
+        }
+
+    </style>
+</head>
+<body>
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="ui grid">
+            <div class="sixteen wide column">
+                <h1 class="ui header">Leave Management</h1>
+                <div class="ui secondary pointing menu">
+                    @* <a class="item active" data-tab="dashboard">Dashboard</a> *@
+                    <a class="item active" data-tab="policies">Leave Policies</a>
+                    <a class="item" data-tab="types">Leave Types</a>
+                    <a class="item" data-tab="mapping">User-Policy Mapping</a>
+                    <a class="item" data-tab="summary">Leave Summary</a>
+                    @* <a class="item" data-tab="analytics">Analytics</a> *@
+                    <a class="item" data-tab="config">Configuration</a>
+                    <a class="item" data-tab="lrapproval">Leave Request Approvals</a>
+                </div>
+                @* <button class="ui red button right floated">
+                    <i class="plus icon"></i> Request a Leave
+                </button> *@
+            </div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        @* <div class="tab-content active" id="dashboard-tab" data-tab="dashboard">
+            <div class="ui grid">
+                <!-- Leave Summary Cards -->
+                <div class="four wide column">
+                    <div class="leave-summary-card annual">
+                        <div class="circular-progress">
+                            <div class="progress-value">15</div>
+                        </div>
+                        <h3>Annual Leave</h3>
+                        <p>remaining</p>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div class="leave-summary-card sick">
+                        <div class="circular-progress">
+                            <div class="progress-value">01</div>
+                        </div>
+                        <h3>Sick Leave</h3>
+                        <p>taken</p>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div class="leave-summary-card other">
+                        <div class="circular-progress">
+                            <div class="progress-value">04</div>
+                        </div>
+                        <h3>Other Leave</h3>
+                        <p>taken</p>
+                    </div>
+                </div>
+                <div class="four wide column">
+                    <div class="ui card fluid">
+                        <div class="content">
+                            <div class="header">Team Availability</div>
+                        </div>
+                        <div class="content">
+                            <div class="ui feed">
+                                <div class="event">
+                                    <div class="label">
+                                        <img src="https://randomuser.me/api/portraits/women/43.jpg">
+                                    </div>
+                                    <div class="content">
+                                        <div class="summary">
+                                            Benny Chagur
+                                            <div class="status-badge active">Available</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="event">
+                                    <div class="label">
+                                        <img src="https://randomuser.me/api/portraits/men/43.jpg">
+                                    </div>
+                                    <div class="content">
+                                        <div class="summary">
+                                            Benny Chagur
+                                            <div class="status-badge pending">Annual Leave</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="event">
+                                    <div class="label">
+                                        <img src="https://randomuser.me/api/portraits/women/23.jpg">
+                                    </div>
+                                    <div class="content">
+                                        <div class="summary">
+                                            Benny Chagur
+                                            <div class="status-badge active">Available</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Section -->
+            <div class="ui segment">
+                <div class="ui tabular menu">
+                    <a class="item active" data-view="week">Week</a>
+                    <a class="item" data-view="month">Month</a>
+                    <a class="item" data-view="year">Year</a>
+                </div>
+                <div class="ui bottom attached segment">
+                    <div class="ui form">
+                        <div class="field">
+                            <label>Select Team Member</label>
+                            <select id="teamMemberSelect" class="ui dropdown">
+                                <option value="Benny Chagur">Benny Chagur</option>
+                                <option value="John Doe">John Doe</option>
+                                <option value="Jane Smith">Jane Smith</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="calendarContainer">
+                        <!-- Calendar will be rendered here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leave Records -->
+            <div class="ui segment">
+                <h3 class="ui header">Leave Record</h3>
+                <table class="ui celled table">
+                    <thead>
+                        <tr>
+                            <th>Leave Type</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Notes</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Annual Leave</td>
+                            <td><div class="status-badge pending">Pending</div></td>
+                            <td>15th to 18th</td>
+                            <td>Heading back to home</td>
+                            <td>
+                                <button class="ui mini red button">View</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div> *@
+
+        <!-- Leave Policies Tab -->
+        <div class="tab-content active" id="policies-tab" data-tab="policies">
+            <div class="ui segment">
+                <h2 class="ui header">Leave Policies Overview</h2>
+
+                <div class="ui divider"></div>
+
+                <div class="ui styled fluid accordion" id="policyAccordion">
+                    <!-- Accordion Data Here -->
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Leave Types Tab -->
+        <div class="tab-content" id="types-tab" data-tab="types">
+            <div class="ui segment">
+                <h2 class="ui header">Leave Types Directory</h2>
+                @* <div class="ui fluid icon input">
+                    <input type="text" placeholder="Search leave types...">
+                    <i class="search icon"></i>
+                </div> *@
+                <div class="ui divider"></div>
+
+                <div class="ui four cards" id="leave-type-container">
+                </div>
+            </div>
+        </div>
+
+        <!-- User-Policy Mapping Tab -->
+        <div class="tab-content" id="mapping-tab" data-tab="mapping">
+            <div class="ui segment">
+                <h2 class="ui header">User - Policy Mapping
+                    <button class="ui primary button right floated" onclick="userPolicyMapping.showModal()">
+                        <i class="plus icon"></i> Add New Mapping
+                    </button>
+                </h2>
+                <!-- GRID -->
+                <div id="myGrid" class="ag-theme-alpine main-component_body"></div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analytics-tab" data-tab="analytics">
+            <div class="ui segment">
+                <h2 class="ui header">Leave Utilization Analytics</h2>
+
+                <div class="ui form">
+                    <div class="two fields">
+                        <div class="field">
+                            <label>Filter by Year</label>
+                            <div class="ui selection dropdown">
+                                <input type="hidden" name="year">
+                                <i class="dropdown icon"></i>
+                                <div class="default text">2022</div>
+                                <div class="menu">
+                                    <div class="item" data-value="2022">2022</div>
+                                    <div class="item" data-value="2021">2021</div>
+                                    <div class="item" data-value="2020">2020</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Filter by Department</label>
+                            <div class="ui selection dropdown">
+                                <input type="hidden" name="department">
+                                <i class="dropdown icon"></i>
+                                <div class="default text">All Departments</div>
+                                <div class="menu">
+                                    <div class="item" data-value="all">All Departments</div>
+                                    <div class="item" data-value="hr">HR</div>
+                                    <div class="item" data-value="it">IT</div>
+                                    <div class="item" data-value="finance">Finance</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ui grid">
+                    <div class="eight wide column">
+                        <div class="ui segment">
+                            <h3 class="ui header">Leave Types Usage Split</h3>
+                            <canvas id="pieChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                    <div class="eight wide column">
+                        <div class="ui segment">
+                            <h3 class="ui header">Used vs Remaining per Leave Type</h3>
+                            <canvas id="barChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                    <div class="sixteen wide column">
+                        <div class="ui segment">
+                            <h3 class="ui header">Leaves Taken per Month</h3>
+                            <canvas id="lineChart" width="800" height="200"></canvas>
+                        </div>
+                    </div>
+                    <div class="eight wide column">
+                        <div class="ui segment">
+                            <h3 class="ui header">Top Leave Takers</h3>
+                            <table class="ui celled table">
+                                <thead>
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Employee</th>
+                                        <th>Department</th>
+                                        <th>Leave Days Taken</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td>Jane Smith</td>
+                                        <td>HR</td>
+                                        <td>25</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2</td>
+                                        <td>John Doe</td>
+                                        <td>IT</td>
+                                        <td>18</td>
+                                    </tr>
+                                    <tr>
+                                        <td>3</td>
+                                        <td>Benny Chagur</td>
+                                        <td>Finance</td>
+                                        <td>15</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4</td>
+                                        <td>Mike Johnson</td>
+                                        <td>Marketing</td>
+                                        <td>12</td>
+                                    </tr>
+                                    <tr>
+                                        <td>5</td>
+                                        <td>Sarah Williams</td>
+                                        <td>Sales</td>
+                                        <td>10</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="eight wide column">
+                        <div class="ui segment">
+                            <h3 class="ui header">Policy Utilization across Teams</h3>
+                            <canvas id="radarChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--Modal for Add New Mapping-->
+        <div class="ui medium modal" id="addNewMapping" style="display:none; height:auto;">
+            <h1 class="ui center aligned header x-large" id="modalHeader">Add New Mapping</h1>
+
+            <div class="content" style="overflow-y: auto;">
+                <div class="ui form">
+                    <div class="ui large header field">
+                        <label id="userName">User</label>
+
+                        <div id="userDisplay" class="ui input" style="display: none;">
+                            <span id="selectedUserName" class="ui medium header"></span>
+                        </div>
+
+                        <div class="ui search selection dropdown" id="ddlUser">
+                            <i class="dropdown icon"></i>
+                            <div class="default text" style="font-size: large;">Select User</div>
+                            <div class="menu" id="ddlUserMenu"></div>
+                        </div>
+                    </div>
+                    <div class="ui large header field">
+                        <label id="policyName">Policy Name</label>
+                        <div class="ui search selection dropdown" id="ddlPolicyName">
+                            <i class="dropdown icon"></i>
+                            <div class="default text" style="font-size: large; ">Select Policy Name</div>
+                            <div class="menu" id="ddlPolicyMenu" style="max-height: 150px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                    <div class="ui large header field">
+                        <label>Start Date</label>
+                        <input type="date" name="startDate" class="ui input" />
+                    </div>
+
+                    <div class="ui large header field">
+                        <label>End Date</label>
+                        <input type="date" name="endDate" class="ui input" />
+                    </div>
+                    <div class="actions">
+                        <button class="ui large red cancel button" id="closeModal" onclick="userPolicyMapping.closeModal()"><i class="ui cancel icon"></i>Cancel</button>
+                        <button class="ui large blue save button" id="savebtn"><i class="ui save icon"></i> Save</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Leave Summary Tab -->
+        <div class="tab-content" id="summary-tab" data-tab="summary">
+            <div class="ui segment">
+                <!-- Header and search bar in a flex container -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2 class="ui header">User Leave Summary</h2>
+
+                    <!-- Search Bar -->
+                    <div class="ui icon input search-box" style="width: 50%; margin-left: 2rem;">
+                        <input type="text" id="leaveSearchInput" placeholder="Search by policy or user name...">
+                        <i class="search icon"></i>
+                    </div>
+                </div>
+
+                <!-- Policy Filter Buttons -->
+                <div class="ui fluid" id="policyFilters" style="margin-left: 2rem; flex-grow: 1; max-width: 80%;">
+                    <button class="ui button active" data-policy="all">
+                        All
+                    <span class="count-badge">0</span>
+                    </button>
+                    <!-- Policy buttons -->
+                </div>
+
+                <hr class="divider">
+
+                <!-- No results message -->
+                <div id="noResultsMessage" class="ui message" style="display: none;">
+                    <div class="header">No results found</div>
+                    <p>Try adjusting your search criteria.</p>
+                </div>
+
+                <!-- Policy sections container -->
+                <div id="policySections" class="ui relaxed divided items">
+                    <!-- Policy sections -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analytics-tab" data-tab="analytics">
+            <div class="ui segment">
+                <h2 class="ui header">Leave Utilization Analytics</h2>
+
+                <div class="ui form">
+                    <div class="two fields">
+                        <div class="field">
+                            <label>Filter by Year</label>
+                            <div class="ui selection dropdown">
+                                <input type="hidden" name="year">
+                                <i class="dropdown icon"></i>
+                                <div class="default text">2022</div>
+                                <div class="menu">
+                                    <div class="item" data-value="2022">2022</div>
+                                    <div class="item" data-value="2021">2021</div>
+                                    <div class="item" data-value="2020">2020</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuration Tab -->
+        <div class="tab-content" id="config-tab" data-tab="config">
+            <div class="ui segment">
+                <div class="ui bottom attached tab segment active" data-tab="leave-type-config">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h2 class="ui header">Leave Type Configuration</h2>
+                        <button class="ui primary button" id="addLeaveTypeBtn">
+                            <i class="plus icon"></i> Add New Leave Type
+                        </button>
+                    </div>
+                    <br>
+                    <!-- AG Grid -->
+                    <div id="configGrid" class="ag-theme-alpine" style="height: auto; width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leave Request Approvals Tab -->
+        <div class="tab-content" id="lrapproval-tab" data-tab="lrapproval">
+            <div class="ui segment">
+                <!-- Card for no pending leave request approvals-->
+                <div class="ui bottom attached tab segment" id="noLeaveMessage" style="display: none; width: 800px; ">
+                    <div class="ui icon message">
+                        <i class="info circle icon"></i>
+                        <div class="content">
+                            <div class="header">No Pending Leave Requests</div>
+                            <p>You don't have any leave requests pending for approval</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ag-theme-alpine" id="pendingLeavesGrid" style="height: 80vh; width: 77vw; "></div>
+
+            </div>
+            
+        </div>
+
+        <!-- Add/Edit Modal -->
+        <div class="ui modal" id="leaveTypeModal" style="height: auto; top: 20%; left: 20%; margin: 0;">
+            <i class="close icon"></i>
+            <div class="header" id="modalHeader">Add New Leave Type</div>
+            <div class="content">
+                <form class="ui form" id="leaveTypeForm">
+                    <input type="hidden" id="leaveTypeId" value="0">
+                    <div class="field">
+                        <label>Leave Type Name</label>
+                        <input type="text" id="leaveName" placeholder="Enter leave type name" required>
+                    </div>
+                    <div class="field">
+                        <label>Description</label>
+                        <textarea id="description" placeholder="Enter description" rows="3"></textarea>
+                    </div>
+                    <div class="field">
+                        <label>Color Code</label>
+                        <div class="ui action input">
+                            <input type="text" id="colorCode" placeholder="#RRGGBB">
+                            <input type="color" id="colorPicker" class="ui button">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="toggleActiveStatus">Active Status</label>
+                        <div class="ui toggle checkbox">
+                            <input type="checkbox" id="isActive" checked>
+                            <label>Active</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="actions">
+                <div class="ui large red cancel button">Cancel</div>
+                <div class="ui large blue save button" id="saveButton">Save</div>
+            </div>
+        </div>
+
+        <!-- Leave Review Modal -->
+        <div class="ui tiny modal" id="leaveReviewModal" style="height: fit-content;">
+            <i class="close icon black" style="position: absolute; top: 10px; right: 10px;"></i>
+            <div class="ui header">
+                <span id="leaveEmployeeName"></span>
+                <label id="leaveRequestType" class="ui basic large label blue"></label>
+                <hr />
+                <div class="ui item">
+                    <div class="ui content">
+                        <h4 style="display: inline">Applied On: </h4>
+                        <h5 id="leaveAppliedOn" style="display: inline"></h5>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scrolling content">
+                <div class="ui segment">
+                    <div class="ui grid">
+                        <div class="eight wide column">
+                            <div class="ui list">
+                                <div class="item">
+                                    <div class="content">
+                                        <h4 class="header">Duration (<span id="leaveTotalDays"></span> Days) </h4>
+                                        <span id="leaveFromDate"></span>
+                                    </div>
+                                </div>
+                                <div>
+                                </div>
+                                <div class="item">
+                                    <div class="content">
+                                        <h4 class="header" style="display: inline;">Reason :</h4>
+                                        <p id="leaveReason" style="display: inline;"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="content ui form">
+                <div class="field">
+                    <textarea id="leaveComments" placeholder="Enter your comments here..." style="height: 20px; min-height:5em;" oninput="leaves.validateComments()"></textarea>
+                    <div class="ui basic red pointing prompt label transition" id="leave-comments-error" style="display: none;">
+                        Comments cannot contain angle brackets (&lt; or &gt;).
+                    </div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="ui red button" onclick="leaves.rejectRequest()"><i class="times icon"></i>Reject</button>
+                <button class="ui green button" onclick="leaves.approveRequest()"><i class="check icon"></i>Approve</button>
+            </div>
+        </div>
+    </div>
+
+    <!--Loader-->
+    <div id="submitLoaderOverlay" style="display: none;">
+        <div class="loader-overlay-background">
+            <div class="ui active massive loader"></div>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    @section Scripts {
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.2/dist/semantic.min.js"></script>
+        <script>
+
+            const leaveColorMap = {};
+
+            //Leave Policy.....
+            const leavePolicies = {
+                loadLeavePolicies : async function () {
+                    const response = await fetch('/api/Leave/GetLeavePolicies');
+                    const data = await response.json();
+
+                    const policyMap = new Map();
+
+                    data.forEach(item => {
+                        if(!policyMap.has(item.policyID)) {
+                            policyMap.set(item.policyID, {
+                                policyID: item.policyID,
+                                policyName: item.policyName,
+                                description: item.description,
+                                status: item.isActive ? "Active" : "Inactive",
+                                createdBy: item.createdBy,
+                                leaveTypes: []
+                            });
+                        }
+
+                        policyMap.get(item.policyID).leaveTypes.push({
+                            leaveTypeName: item.leaveName,
+                            annualAllowance: item.annualAllowance,
+                            monthlyLimit: item.monthlyLimit,
+                            carryForwardAllowed: item.carryForwardAllowed,
+                            requiresApproval: item.requiresApproval
+                        });
+
+                    });
+
+                    const policies = Array.from(policyMap.values());
+
+                    const accordion = document.getElementById('policyAccordion');
+
+                    policies.forEach((policy, index) => {
+                        const leaveTypeLabels = policy.leaveTypes.map((type, i) => {
+                        const popupId = `popup-${policy.policyID}-${i}`;
+                        return `
+                            <div class="label-with-popup">
+                            <span class="label-text">${type.leaveTypeName}</span>
+                            <div class="custom-popup" id="${popupId}">
+                            <div>Annual Allowance: ${type.annualAllowance || 'N/A'}</div>
+                            <div>Monthly Limit: ${type.monthlyLimit || 'N/A'}</div>
+                            <div>Carry Forward: ${type.carryForwardAllowed ? 'Yes' : 'No'}</div>
+                            <div>Requires Approval: ${type.requiresApproval ? 'Yes' : 'No'}</div>
+                            </div>
+                            </div>
+                                `;
+                        }).join(' ');
+
+                        // Accordion Item
+                        accordion.insertAdjacentHTML('beforeend', `
+                            <div class="title ${index === 0 ? 'active' : ''}">
+                                <i class="dropdown icon"></i>
+                                ${policy.policyName}
+                            </div>
+                            <div class="content ${index === 0 ? 'active' : ''}">
+                                <table class="ui definition table">
+                                    <tbody>
+                                        <tr>
+                                            <td class="two wide column">Policy Name</td>
+                                            <td>${policy.policyName}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Description</td>
+                                            <td>${policy.description}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Status</td>
+                                            <td>${policy.status}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Created By</td>
+                                            <td>${policy.createdBy}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Leave Types</td>
+                                            <td>${leaveTypeLabels}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `);
+
+
+                    });
+                }
+            };
+
+            //Leave Types...
+            const leaveTypes = {
+                fetchLeaveTypes: function () {
+                    fetch('/api/Leave/GetLeaveTypes')
+                        .then(response => response.json())
+                        .then(data => leaveTypes.renderLeaveTypes(data))
+                        .catch(error => console.error('Error fetching leave types:', error));
+                },
+
+
+
+                renderLeaveTypes : function(leaveTypes) {
+                    const container = document.getElementById('leave-type-container');
+                    container.innerHTML = ''; // Clear any existing content
+
+                    leaveTypes.forEach(type => {
+                        const statusClass = type.isActive ? 'active' : 'inactive';
+                        const card = document.createElement('div');
+                        card.className = 'card leave-type-card';
+                        card.style.borderLeftColor = type.colorCode;
+
+                        card.innerHTML = `
+                            <div class="content">
+                                <div class="header">
+                                    <span class="color-dot" style="background-color: ${type.colorCode};"></span>
+                                    ${type.leaveName}
+                                </div>
+                                <div class="meta">${type.description}</div>
+                                <div class="description">
+                                    Created By: ${type.createdBy}<br>
+                                    Modified By: ${type.modifiedBy}
+                                </div>
+                            </div>
+                            <div class="extra content">
+                                <div class="status-badge ${statusClass}">${type.isActive ? 'Active' : 'Inactive'}</div>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                    }
+                };
+
+            //User Policy Mapping
+            const userPolicyMapping = {
+                currentAction : "",
+                objGrid : null,
+
+
+                // Close Modal
+                closeModal : function () {
+                    $('#addNewMapping').modal('hide');
+
+                    // Optional: Reset dropdowns and fields
+                    $('#ddlUser').dropdown('clear');
+                    $('#ddlPolicyName').dropdown('clear');
+                    $('input[name="startDate"]').val('');
+                    $('input[name="endDate"]').val('');
+                },
+
+                // Debounce function (prevents rapid multiple clicks)
+                debounce: function (func, delay) {
+                    let timeout;
+                        return function () {
+                            const context = this;
+                            const args = arguments;
+                            clearTimeout(timeout);
+                            timeout = setTimeout(() => func.apply(context, args), delay);
+                        };
+                },
+
+                objPost : {
+                    "userID": null,
+                    "policyID": null,
+                    "startDate": null,
+                    "endDate": null,
+                    "modUser" : null
+                },
+
+                save : function () {
+                    // Read values from UI into an object
+                    if (this.currentAction === 'assign'){
+                        this.objPost.userID = $('#ddlUser').dropdown('get value');
+                    };
+                    this.objPost.policyID = $('#ddlPolicyName').dropdown('get value');
+                    this.objPost.startDate = $("input[name='startDate']").val();
+                    this.objPost.endDate = $("input[name='endDate']").val();
+
+
+
+                    // Validation
+                        if (!this.objPost.userID || this.objPost.userID === 'null') {
+                        helper.ErrorToast("Please select a user.");
+                        return;
+                    }
+
+                        if (!this.objPost.policyID || this.objPost.policyID === 'null') {
+                        helper.ErrorToast("Please select a policy.");
+                        return;
+                    }
+
+                        if (!this.objPost.startDate) {
+                        helper.ErrorToast("Please select a start date.");
+                        return;
+                    }
+
+                        if (!this.objPost.endDate) {
+                        helper.ErrorToast("Please select an end date.");
+                        return;
+                    }
+
+                        if (new Date(this.objPost.endDate) < new Date(this.objPost.startDate)) {
+                        helper.ErrorToast("End date must be after start date.");
+                        return;
+                    }
+
+
+                    // AJAX POST
+                    $.ajax({
+                        url: 'api/Leave/SaveUserPolicyMapping',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(this.objPost),
+                        success: function (response) {
+                            helper.SuccessToast("SAVE_SUCCESS");
+                            userPolicyMapping.initializeGrid();
+                            $('#addNewMapping').modal('hide');
+                        },
+                        error: function (err) {
+                            console.error(err);
+                            helper.ErrorToast("SAVE_FAIL");
+                        }
+                    });
+                },
+
+
+
+                // Edit function to open Modal with selected values
+                edit : function (userID, userName, policyID, policyName, startDate, endDate) {
+                    this.openModal('edit', userID, userName, policyID, policyName, startDate, endDate);
+                },
+
+                // Created an object insided the array to store values for GET
+                objGet : {
+                    "userID": null,
+                    "userName": null,
+                    "policyID": null,
+                    "policyName": null,
+                    "startDate": null,
+                    "endDate": null,
+                    "modifiedBy": null,
+                    "modifiedOn": null
+                },
+
+                // Fetching data for User Dropdown
+                getUserData : async function(){
+                    const response = await fetch('api/Leave/GetAllUsersWithoutPolicy');
+                    return await response.json();
+                },
+
+                // Fetching Data for Active Leave Policies
+                getLeavePolicyData : async function(){
+                    const response = await fetch('api/Leave/GetAllActiveLeavePolicies');
+                    return await response.json();
+                },
+
+                // Fetching grid data
+                getGridData : async function () {
+                    const response = await fetch('/api/Leave/GetUserPolicyMapping');
+                    return await response.json();
+                },
+
+
+                //Initialize GRID
+                initializeGrid : async function () {
+                    if (!_.isEmpty(this.objGrid)) this.objGrid.destroy();
+
+                    const userData = await this.getGridData();
+                    const columnDefs = [
+                    {
+                        headerName: 'Employee',
+                        field: 'userName',
+                        minWidth: 165,
+                        flex: 1,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        }
+                    },
+                    {
+                        headerName: 'Policy Name',
+                        field: 'policyName',
+                        flex: 1,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        },
+                        cellRenderer: (params) => {
+                            return params.value ? `<span class="user-name centered">${params.value}</span>` : '-';
+                        }
+                    },
+                    {
+                        headerName: 'Start Date',
+                        field: 'startDate',
+                        flex: 1,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        },
+                        cellRenderer: (params) => {
+                            return params.value ? `<span class="user-name">${helper.ToLocalDate2(params.value)}</span>` : '-';
+                        }
+                    },
+                    {
+                        headerName: 'End Date',
+                        field: 'endDate',
+                        flex: 1,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        },
+                        cellRenderer: (params) => {
+                            return params.value ? `<span class="user-name">${helper.ToLocalDate2(params.value)}</span>` : '-';
+                        }
+                    },
+                    {
+                        headerName: 'Modified By ',
+                        field: 'modifiedBy',
+                        flex: 1,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        },
+                        cellRenderer: (params) => {
+                            return params.value ? `<span class="user-name">${params.value}</span>` : '-';
+                        }
+                    },
+                    {
+                        headerName: 'Modified On',
+                        field: 'modifiedOn',
+                        minWidth: 200,
+                        filter: true,
+                        cellStyle: {
+                            fontSize: '16px'
+                        },
+                        valueFormatter: params => {
+                            return helper.ToLocalDate2(params.value);
+                        }
+                    },
+                    {
+                        headerName: 'Action',
+                        cellStyle: {
+                            textAlign: 'center',
+                            fontSize: '16px'
+                        },
+                        cellRenderer: this.renderEditBtn,
+                        pinned: 'right',
+                        lockPinned: true,
+                        sortable: false,
+                        filter: false,
+                        width: 115,
+                        minWidth: 115
+                    }
+                ];
+
+                const gridOptions = {
+                    columnDefs: columnDefs,
+                    suppressMovableColumns: true,
+                    suppressDragLeaveHidesColumns: true,
+                    rowData: userData,
+                    pagination: true,
+                    paginationPageSize: 100,
+                    paginationPageSizeSelector: [10, 25, 50, 100],
+                    onGridSizeChanged: params => {
+                        params.api.sizeColumnsToFit();
+                    }
+                };
+
+                const eGridDiv = $('#myGrid')[0];
+                this.objGrid = agGrid.createGrid(eGridDiv, gridOptions);
+                },
+
+
+
+                // Render edit button in GRID
+                renderEditBtn : function (params) {
+                return `<button style="background-color: transparent; border: none;" onclick="userPolicyMapping.edit('${params.data.userID}', '${params.data.userName}', '${params.data.policyID}', '${params.data.policyName}', '${params.data.startDate}', '${params.data.endDate}')"><i class="ui blue large edit icon mb-1"></i></button>`;
+                },
+
+                //Open Modal
+                openModal : async function(
+                    action,
+                    userID = null,
+                    userName = null,
+                    policyID = null,
+                    policyName = null,
+                    startDate = null,
+                    endDate = null,
+                    modifiedBy = null,
+                    modifiedOn = null
+                )
+                {
+                    if (action === 'edit') {
+                        $('#userName').hide();
+                        $('#userDisplay').show();
+                        $('#selectedUserName').text(userName);
+                        $('#ddlUser').hide();
+                        this.currentAction = 'edit';
+                        this.objGet.userID = userID;
+                        this.objPost.userID = userID;
+                        console.log(userID, this.objGet.userID, this.objPost.userID);
+                        //$('#savebtn').prop('disabled', false);
+                    }
+                    else {
+                        $('#userName').show();
+                        $('#userDisplay').hide();
+                        $('#ddlUser').show();
+                        this.currentAction = 'assign';
+                        this.objGet.userID = null;
+                    }
+
+                    const userData = await this.getUserData();
+                    const leaveTypeData = await this.getLeavePolicyData();
+
+                    // Populate user dropdown
+                    const userMenu = document.getElementById("ddlUserMenu");
+                    userMenu.innerHTML = "";
+                    userData.forEach(user => {
+                        const item = document.createElement("div");
+                        item.classList.add("item");
+                        item.setAttribute("data-value", user.userID);
+                        item.innerText = user.userName;
+                        userMenu.appendChild(item);
+                    });
+
+                    // Populate policy dropdown
+                    const policyMenu = document.getElementById("ddlPolicyMenu");
+                    policyMenu.innerHTML = "";
+                    leaveTypeData.forEach(policy => {
+                        const item = document.createElement("div");
+                        item.classList.add("item");
+                        item.setAttribute("data-value", policy.policyID);
+                        item.innerText = policy.policyName;
+                        policyMenu.appendChild(item);
+                    });
+
+                    // Initialize dropdowns
+                    $('#ddlUser').dropdown('clear').dropdown();
+                    $('#ddlPolicyName').dropdown('clear').dropdown();
+
+                    // Initial values in edit
+                    setTimeout(() => {
+                        if (action === 'edit') {
+                            if(userID){
+                                $('#ddlUser').dropdown('set selected', userID);
+                            }
+                            if (policyID) {
+                                $('#ddlPolicyName').dropdown('set selected', policyID);
+                            }
+
+                            if (startDate) {
+                                $("input[name='startDate']").val(startDate.split("T")[0]);
+                            }
+
+                            if (endDate) {
+                                $("input[name='endDate']").val(endDate.split("T")[0]);
+                            }
+                        }
+                    }, 100);
+
+
+                    $('#addNewMapping').modal('show');
+
+                    $('#addNewMapping').modal({
+                        centered: true,
+                        detachable: false,
+                        closable: true,
+                        onHidden: function () {
+                            $('#ddlUser').dropdown('clear');
+                            $("input[name='startDate']").val('');
+                            $("input[name='endDate']").val('');
+                        },
+
+                    }).modal('show');
+                },
+
+                // Show Modal
+                showModal : function () {
+                    this.openModal('assign');
+                }
+            };
+
+            //Leave Summary....
+            const leaveSummary = {
+
+                originalData : [],
+
+                fetchData : async function() {
+                    try {
+                        const response = await fetch('/api/Leave/GetUserLeaveSummary');
+                        const data = await response.json();
+                        this.originalData = [...data];
+                        return data;
+                    } catch (error) {
+                        console.error('Error fetching leave summary data:', error);
+                        return [];
+                    }
+                },
+
+                initializeCards: async function() {
+                    // Clear policy sections
+                    const policySectionsContainer = document.getElementById('policySections');
+                    if (policySectionsContainer) {
+                        policySectionsContainer.innerHTML = '';
+                    }
+
+                    // Clear policy filters
+                    const policyFiltersContainer = document.getElementById('policyFilters');
+                    if (policyFiltersContainer) {
+                        const allButton = policyFiltersContainer.querySelector('button[data-policy="all"]');
+                        if (allButton) {
+                            policyFiltersContainer.innerHTML = '';
+                            policyFiltersContainer.appendChild(allButton);
+                        }
+                    }
+
+                    const leaveData = await this.fetchData();
+
+                    leaveSummary.generatePolicyFilters(leaveData);
+                    leaveSummary.populateLeaveCardsByPolicy(leaveData);
+
+                    leaveSummary.setupFilterHandlers();
+
+                    leaveSummary.setupSearchHandler();
+                },
+
+                // Policy filters
+                generatePolicyFilters : function(leaveData) {
+                    const policyFiltersContainer = document.getElementById('policyFilters');
+                    if (!policyFiltersContainer) return;
+
+                    // Update the count
+                    const allButton = policyFiltersContainer.querySelector('button[data-policy="all"]');
+                    const uniqueUsers = new Set(leaveData.map(item => item.userName));
+                    allButton.querySelector('.count-badge').textContent = uniqueUsers.size;
+
+                    const policyStats = {};
+
+                    leaveData.forEach(item => {
+                        if (!policyStats[item.policyName]) {
+                            policyStats[item.policyName] = new Set();
+                        }
+                        policyStats[item.policyName].add(item.userName);
+                    });
+
+                    // button
+                    Object.entries(policyStats).forEach(([policyName, users]) => {
+                        const button = document.createElement('button');
+                        button.className = 'ui button';
+                        button.setAttribute('data-policy', policyName);
+
+                        // count badge
+                        const badge = document.createElement('span');
+                        badge.className = 'count-badge';
+                        badge.textContent = users.size;
+
+                        button.textContent = policyName + ' ';
+                        button.appendChild(badge);
+
+                        policyFiltersContainer.appendChild(button);
+                    });
+                },
+
+                // Click handler
+                setupFilterHandlers : function() {
+                    const filterButtons = document.querySelectorAll('#policyFilters button');
+
+                    filterButtons.forEach(button => {
+                        button.addEventListener('click', function() {
+
+                            filterButtons.forEach(btn => btn.classList.remove('active'));
+
+                            this.classList.add('active');
+
+                            const policyToShow = this.getAttribute('data-policy');
+
+                            leaveSummary.applyFilters(policyToShow, document.getElementById('leaveSearchInput').value);
+                        });
+                    });
+                },
+
+                // Search handler
+                setupSearchHandler : function() {
+                    const searchInput = document.getElementById('leaveSearchInput');
+                    if (!searchInput) return;
+
+                    // Debounce function
+                    function debounce(func, wait) {
+                        let timeout;
+                        return function() {
+                            const context = this;
+                            const args = arguments;
+                            clearTimeout(timeout);
+                            timeout = setTimeout(() => {
+                                func.apply(context, args);
+                            }, wait);
+                        };
+                    }
+
+                    searchInput.addEventListener('input', debounce(function() {
+                        const searchTerm = this.value.toLowerCase();
+                        const activePolicy = document.querySelector('#policyFilters button.active').getAttribute('data-policy');
+
+                        leaveSummary.applyFilters(activePolicy, searchTerm);
+                    }, 300));
+                },
+
+                // policy and search filters
+                applyFilters : function(policyFilter, searchTerm) {
+                    const noResultsMessage = document.getElementById('noResultsMessage');
+                    let hasResults = false;
+
+                    const filteredData = this.originalData.filter(item => {
+
+                        const policyMatch = policyFilter === 'all' || item.policyName === policyFilter;
+
+                        let searchMatch = true;
+                        if (searchTerm) {
+                            searchMatch =
+                                item.policyName.toLowerCase().includes(searchTerm) ||
+                                item.userName.toLowerCase().includes(searchTerm) ||
+                                item.leaveTypeName.toLowerCase().includes(searchTerm);
+                        }
+
+                        return policyMatch && searchMatch;
+                    });
+
+                    // Policy sections based on filter
+                    const policySections = document.querySelectorAll('.policy-section');
+                    policySections.forEach(section => {
+                        const sectionPolicy = section.getAttribute('data-policy');
+                        const policyMatches = policyFilter === 'all' || sectionPolicy === policyFilter;
+
+                        // if any users match the search
+                        if (policyMatches) {
+                            const userCards = section.querySelectorAll('.user-card');
+                            let sectionHasVisibleCards = false;
+
+                            userCards.forEach(card => {
+                                const userName = card.querySelector('.header').textContent;
+                                let userMatches = true;
+
+                                if (searchTerm) {
+                                    userMatches =
+                                        userName.toLowerCase().includes(searchTerm) ||
+                                        sectionPolicy.toLowerCase().includes(searchTerm) ||
+                                        card.textContent.toLowerCase().includes(searchTerm);
+                                }
+
+                                if (userMatches) {
+                                    card.style.display = 'block';
+                                    card.classList.add('user-card-highlight');
+                                    sectionHasVisibleCards = true;
+                                    hasResults = true;
+                                } else {
+                                    card.style.display = 'none';
+                                    card.classList.remove('user-card-highlight');
+                                }
+                            });
+
+                            section.style.display = sectionHasVisibleCards ? 'block' : 'none';
+                        } else {
+                            section.style.display = 'none';
+                        }
+                    });
+
+                    if (hasResults) {
+                        noResultsMessage.style.display = 'none';
+                    } else {
+                        noResultsMessage.style.display = 'block';
+                    }
+
+                    if (!searchTerm) {
+                        document.querySelectorAll('.user-card-highlight').forEach(card => {
+                            card.classList.remove('user-card-highlight');
+                        });
+                    }
+                },
+
+                // grouped by policy
+                populateLeaveCardsByPolicy : function(leaveData) {
+                    const policySectionsContainer = document.getElementById('policySections');
+                    if (!policySectionsContainer) return;
+                    policySectionsContainer.innerHTML = '';
+
+                    const policyGroups = {};
+
+                    leaveData.forEach(item => {
+
+                        if (!policyGroups[item.policyName]) {
+                            policyGroups[item.policyName] = {};
+                        }
+
+                        if (!policyGroups[item.policyName][item.userName]) {
+                            policyGroups[item.policyName][item.userName] = {
+                                userName: item.userName,
+                                policyName: item.policyName,
+                                leaves: []
+                            };
+                        }
+
+                        policyGroups[item.policyName][item.userName].leaves.push(item);
+                    });
+
+                    // Sections for each policy
+                    Object.entries(policyGroups).forEach(([policyName, users]) => {
+
+                        const policySection = document.createElement('div');
+                        policySection.className = 'policy-section';
+                        policySection.setAttribute('data-policy', policyName);
+
+                        const policyHeader = document.createElement('h3');
+                        policyHeader.className = 'ui dividing header';
+                        policyHeader.textContent = policyName;
+                        policySection.appendChild(policyHeader);
+
+                        const cardsContainer = document.createElement('div');
+                        cardsContainer.className = 'ui three cards';
+                        policySection.appendChild(cardsContainer);
+
+                        Object.values(users).forEach(user => {
+                            const userCard = document.createElement('div');
+                            userCard.className = 'ui card user-card';
+                            userCard.setAttribute('data-username', user.userName);
+
+                            let cardContent = `
+                                <div class="content">
+                                    <div class="header">${user.userName}</div>
+                                    <div class="meta">${user.policyName}</div>
+                                </div>
+                            `;
+
+                            cardContent += `<div class="content"><div class="ui styled accordion">`;
+                            // Group leaves by type and year
+                            const leavesByTypeAndYear = {};
+                            user.leaves.forEach(leave => {
+                                const key = `${leave.leaveTypeName}_${leave.year}`;
+                                if (!leavesByTypeAndYear[key]) {
+                                    leavesByTypeAndYear[key] = leave;
+                                }
+                            });
+
+                            if (Object.keys(leavesByTypeAndYear).length === 0) return;
+
+                            const carriableLeave = user.leaves.find(leave => leave.carriedLeaves > 0);
+
+                            Object.values(leavesByTypeAndYear).forEach((leave, index) => {
+                                const activeClass = index === 0 ? 'active' : '';
+
+                                cardContent += `
+                                    <div class="title ${activeClass}">
+                                        <i class="dropdown icon"></i>
+                                        ${leave.leaveTypeName} (${leave.year})
+                                    </div>
+                                    <div class="content ${activeClass}">
+                                        <div class="ui statistics">
+                                            <div class="statistic">
+                                                <div class="value">${leave.annualAlowance ? leave.annualAlowance : leave.annualAlowance === 0 ? '--' : '--'}</div>
+                                                <div class="label">Total</div>
+                                            </div>
+                                            <div class="statistic">
+                                                <div class="value">${leave.usedLeaves ? leave.usedLeaves : leave.usedLeaves === 0 ? '--' : '--'}</div>
+                                                <div class="label">Used</div>
+                                            </div>
+                                            <div class="statistic">
+                                                <div class="value">${leave.remainingLeaves ? leave.remainingLeaves : leave.remainingLeaves === 0 ? '--' : '--'}</div>
+                                                <div class="label">Remaining</div>
+                                            </div>
+                                        </div>
+                                `;
+
+                                if (leave.leaveTypeName.toLowerCase().includes('casual') && carriableLeave && carriableLeave.carriedLeaves > 0) {
+                                    cardContent += `
+                                        <hr class="carried-leaves-divider">
+                                        <div class="carried-leaves">
+                                            <i class="calendar check icon"></i>
+                                            Carried Leaves: ${carriableLeave.carriedLeaves} days
+                                        </div>
+                                    `;
+                                }
+
+                                cardContent += `</div>`;
+                            });
+
+                            cardContent += `</div></div>`;
+
+                            userCard.innerHTML = cardContent;
+                            cardsContainer.appendChild(userCard);
+                        });
+
+                        policySectionsContainer.appendChild(policySection);
+                    });
+
+                    $('.ui.accordion').accordion();
+                },
+
+            };
+
+            //Leave Type Config...
+            const leaveTypeConfig = {
+
+                gridApi : null,
+                gridColumnApi : null,
+                ltcobjGrid : null,
+                fetchData : async function() {
+                    try {
+                        const response = await fetch('/api/Leave/GetLeaveTypes');
+                        const data = await response.json();
+                        return data;
+                    } catch (error) {
+                        console.error('Error fetching leave types:', error);
+                        return [];
+                    }
+                },
+
+                initializeLeaveColorMap: async function () {
+                    const configLeaveTypes = await this.fetchData();
+                    configLeaveTypes.forEach(type => {
+                        leaveColorMap[type.leaveName] = type.colorCode;
+                    });
+                },
+
+                initializeGrid : async function() {
+                    const leaveTypeData = await this.fetchData();
+                    console.log(leaveTypeData);
+                    // Update the data - if grid exists
+                    console.log("initializeGrid called");
+                    if (this.gridApi) {
+                        this.gridApi.setRowData(leaveTypeData);
+                        return;
+                    }
+
+                        const columnDefs = [
+                            {
+                                headerName: 'Leave Type Name',
+                                field: 'leaveName',
+                                filter: true,
+                                sortable: true,
+                                flex: 1,
+                                minWidth: 150,
+                                cellStyle: { fontSize: '14px' }
+                            },
+                            {
+                                headerName: 'Description',
+                                field: 'description',
+                                filter: true,
+                                sortable: true,
+                                flex: 2,
+                                minWidth: 200,
+                                cellStyle: { fontSize: '14px' },
+                                tooltipField: 'description',
+                                tooltipComponentParams: {
+                                    color: '#333',
+                                    backgroundColor: '#f5f5f5'
+                                }
+                            },
+                            {
+                                headerName: 'Color Code',
+                                field: 'colorDisplay',
+                                sortable: true,
+                                width: 120,
+                                cellRenderer: params => {
+                                    const color = params.data.colorCode;
+                                    return `<div style="display: flex; align-items: center;">
+                                        <span style="color: ${color}; font-size: 20px; margin-right: 5px;">●</span>
+                                        <span>${color}</span>
+                                    </div>`;
+                                }
+                            },
+                            {
+                                headerName: 'Status',
+                                field: 'status',
+                                width: 120,
+                                cellRenderer: function (params) {
+                                    return params.data.isActive
+                                        ? '<label class="fluid ui green basic label mt-2 centered">Active</label>'
+                                        : '<label class="fluid ui red basic label mt-2 centered">InActive</label>';
+                                }
+                            },
+                            {
+                                headerName: 'Actions',
+                                field: 'actions',
+                                width: 120,
+                                cellRenderer: params => {
+                                    return `<div class="action-buttons">
+                                        <button class="btn btn-icon edit-btn" title="Edit" data-id="${params.data.leaveTypeId}" onclick="this.blur();">
+                                            <i class="ui blue large edit icon"></i>
+                                        </button>
+                                    </div>`;
+                                },
+                                cellClass: 'action-cell',
+                                onCellClicked: params => {
+                                    const target = params.event.target;
+
+                                    if (target.classList.contains('edit-btn') ||
+                                        (target.parentElement && target.parentElement.classList.contains('edit-btn'))) {
+                                        const leaveTypeId = target.closest('.edit-btn').getAttribute('data-id');
+                                        this.openEditModal(leaveTypeId);
+                                    }
+
+                                }
+                            }
+                        ];
+                                        console.log("column degs created called");
+                        const gridOptions = {
+                            columnDefs: columnDefs,
+                            rowData: leaveTypeData,
+                            getRowId: params => params.data.leaveTypeId.toString(),
+                            pagination: true,
+                            paginationPageSize: 10,
+                            paginationPageSizeSelector: [10, 25, 50, 100],
+                            domLayout: 'autoHeight',
+                            defaultColDef: {
+                                resizable: true,
+                                wrapHeaderText: true,
+                                autoHeaderHeight: true
+                            },
+                            onGridReady: (params) => {
+                                this.gridApi = params.api;
+                                this.gridColumnApi = params.columnApi;
+                                params.api.sizeColumnsToFit();
+                            },
+                            onGridSizeChanged: function(params) {
+                                params.api.sizeColumnsToFit();
+                            }
+                        };
+
+                                                        console.log("grid options created called");
+
+
+                        const gridDiv = document.getElementById('configGrid');
+                        if (gridDiv) {
+                            gridDiv.innerHTML = '';
+                                            this.ltcobjGrid = agGrid.createGrid(gridDiv, gridOptions);
+                        }
+
+                        console.log("grid created");
+                },
+
+
+                reloadGrid : async function() {
+                    console.log("ReloadGrid called");
+                    this.gridApi = null;
+                    this.gridColumnApi = null;
+
+                    await this.initializeGrid();
+                },
+
+                // Open the modal for adding new leave type
+                openAddModal : function() {
+                    console.log("OpenAddModel call");
+                    document.getElementById('leaveTypeForm').reset();
+                    document.getElementById('leaveTypeId').value = '0';
+                    document.getElementById('isActive').checked = true;
+                    document.getElementById('modalHeader').textContent = 'Add New Leave Type';
+
+                    $('#leaveTypeModal').modal('show');
+                },
+
+                // Open edit modal
+                openEditModal : function(leaveTypeId) {
+                                    console.log("openEditModal called");
+                    let targetData = null;
+
+                    if (!this.gridApi) {
+                        console.error('Grid API is not initialized.');
+                        return;
+                    }
+
+                    this.gridApi.forEachNode(node => {
+                        if (node.data.leaveTypeId == leaveTypeId) {
+                            targetData = node.data;
+                        }
+                    });
+
+                    if (!targetData) {
+                        console.error('Could not find leave type data for ID:', leaveTypeId);
+                        return;
+                    }
+
+                    // Populate modal form
+                    document.getElementById('leaveTypeId').value = targetData.leaveTypeId;
+                    document.getElementById('leaveName').value = targetData.leaveName;
+                    document.getElementById('description').value = targetData.description;
+                    document.getElementById('colorCode').value = targetData.colorCode;
+                    document.getElementById('colorPicker').value = targetData.colorCode;
+                    document.getElementById('isActive').checked = targetData.isActive;
+
+                    document.getElementById('modalHeader').textContent = 'Edit Leave Type';
+
+                    $('#leaveTypeModal').modal('show');
+                },
+
+                // Save leave type
+                saveLeaveType : async function() {
+                                    console.log("saveLeaveType called");
+                    const leaveTypeId = parseInt(document.getElementById('leaveTypeId').value) || 0;
+                    const leaveName = document.getElementById('leaveName').value;
+                    const description = document.getElementById('description').value;
+                    const colorCode = document.getElementById('colorCode').value;
+                    const isActive = document.getElementById('isActive').checked;
+
+                    if (!leaveName) {
+                        alert('Please enter a leave type name');
+                        return;
+                    }
+
+                    if (!colorCode) {
+                        alert('Please select a color');
+                        return;
+                    }
+
+                    const leaveTypeData = {
+                        leaveTypeId: leaveTypeId,
+                        leaveName: leaveName,
+                        description: description,
+                        colorCode: colorCode,
+                        isActive: isActive,
+                        modUser: 0
+                    };
+
+                    try {
+                        const response = await fetch('/api/Leave/SaveLeaveType', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(leaveTypeData)
+                        });
+
+                        if (!response.ok) {
+                            const errorText = await response.text();
+                            throw new Error(`Failed to save leave type. Status: ${response.status}`);
+                        }
+
+                        const responseText = await response.text();
+
+                        $('#leaveTypeModal').modal('hide');
+
+                        await this.reloadGrid();
+
+                        if (leaveTypeId > 0) {
+                            helper.SuccessToast('Leave type updated successfully');
+                        } else {
+                            helper.SuccessToast('Leave type created successfully');
+                        }
+
+                    } catch (error) {
+                        alert(`Failed to save leave type. Please try again.`);
+                    }
+                },
+
+                initializeEvents: function () {
+                    console.log("initializeEvents called");
+
+                    const colorCode = document.getElementById('colorCode');
+                    const colorPicker = document.getElementById('colorPicker');
+
+                    // Color picker sync
+                    colorPicker.addEventListener('input', function () {
+                        colorCode.value = this.value;
+                    });
+
+                    colorCode.addEventListener('click', function () {
+                        colorPicker.click();
+                    });
+
+                    colorPicker.value = "#000000";
+                    colorCode.value = "#000000";
+
+                    // Add new leave type
+                    document.getElementById('addLeaveTypeBtn').addEventListener('click', () => {
+                        leaveTypeConfig.openAddModal();
+                    });
+
+                    // Save
+                    document.getElementById('saveButton').addEventListener('click', () => {
+                        leaveTypeConfig.saveLeaveType();
+                    });
+                }
+             };
+
+            // Leave Management Object
+            var leaves = {
+                data: {},
+
+                selectedRequestId: 0,
+
+                objPost: {
+                "requestID": 0,
+                "response": "",
+                "comment": "",
+                "modUser": 0
+                },
+
+                BindPostObject: function(action) {
+                    this.objPost.requestID = this.selectedRequestId;
+                    this.objPost.response = action;
+                    this.objPost.comment = $('#leaveComments').val();
+                },
+
+                get: function () {
+                    $.ajax({
+                        url: `/api/Leave/hr-approvals`,
+                        method: 'POST',
+                        data: JSON.stringify({ moduser: 0 }), // Optional param, overridden server-side
+                        contentType: "application/json",
+                        success: (response) => {
+                            console.log(this);
+                            this.data = response || [];
+                            this.loadleaveGrid();
+                        },
+                        error: (error) => {
+                            this.data = [];
+                            this.loadleaveGrid();
+                            console.log('Error loading leave requests:', error);
+                        }
+                    });
+                },
+
+                validateComments: function() {
+                    var commentsField = $('#leaveComments');
+                    var commentsError = $('#leave-comments-error');
+                    var commentsValue = commentsField.val().trim();
+
+                    if (commentsValue.includes('<') || commentsValue.includes('>')) {
+                        commentsError.fadeIn();
+                        commentsField.closest('.field').addClass('error');
+                        return false;
+                    } else {
+                        commentsError.fadeOut();
+                        commentsField.closest('.field').removeClass('error');
+                        return true;
+                    }
+                },
+
+                objGrid: {},
+
+                loadleaveGrid: function() {
+                    if(!_.isEmpty(this.objGrid)) this.objGrid.destroy();
+                    if (!this.data || this.data.length === 0) {
+                        $("#pendingLeavesGrid").hide();
+                        $("#noLeaveMessage").show();
+                        return;
+                    } else {
+                        $("#pendingLeavesGrid").show();
+                        $("#noLeaveMessage").hide();
+                    }
+
+                    $("#pendingLeavesGrid").empty();
+                    this.objGrid = null;
+
+                    var gridOptions = {
+                        rowData: this.data,
+                        suppressMovableColumns: true,
+                        suppressDragLeaveHidesColumns: true,
+                        defaultColDef: {
+                            sortable: true,
+                            filter: true,
+                            cellStyle: {
+                                fontSize: '16px',
+                            }
+                        },
+                        pagination: true,
+                        paginationPageSize: 100,
+                        paginationPageSizeSelector: [10, 25, 50, 100],
+
+                        columnDefs: [
+                            {
+                                headerName: "Sr. No.",
+                                valueGetter: "node.rowIndex + 1",
+                                maxWidth: 100,
+                                filter: false
+                            },
+                            {
+                                headerName: "Request By",
+                                field: "requestedBy",
+                                flex: 2,
+                                minWidth: 150
+                            },
+                            {
+                                headerName: "Type of Leave",
+                                field: "leaveName",
+                                flex: 1,
+                                minWidth: 100
+                            },
+                            {
+                                headerName: "From Date",
+                                valueGetter: params => helper.DateForamt1(params.data.leaveStartDate),
+                                flex: 1,
+                                minWidth: 150
+                            },
+                            {
+                                headerName: "To Date",
+                                valueGetter: params => helper.DateForamt1(params.data.leaveEndDate),
+                                flex: 1,
+                                minWidth: 150
+                            },
+                            {
+                                headerName: "Total Days",
+                                field: "totalDays",
+                                flex: 1,
+                                minWidth: 100
+                            },
+                            {
+                                headerName: "Actions",
+                                cellStyle: {
+                                    textAlign: 'center',
+                                    fontSize: '16px'
+                                },
+                                cellRenderer: function (params) {
+                                    console.log(params.data.requestID,params.data.userID);
+                                    return `<button onclick="leaves.openReviewModal('${params.data.requestID}', '${params.data.userID}')" class="mb-1 ui button blue approve button"><i class="eye icon"></i>Review</button>`;
+                                },
+                                pinned: 'right',
+                                lockPinned: true,
+                                filter: false,
+                                sortable: false,
+                                minWidth: 150
+                            }
+                        ],
+
+                        onFirstDataRendered: params => {
+                            params.api.sizeColumnsToFit();
+                        },
+                        onGridSizeChanged: params => {
+                            params.api.sizeColumnsToFit();
+                        }
+                    };
+
+                    this.objGrid = agGrid.createGrid(document.getElementById("pendingLeavesGrid"), gridOptions);
+                },
+
+                openReviewModal: function (requestId, userId) {
+                    this.selectedRequestId = requestId;
+
+                    const request = this.data.find(r => r.requestID == requestId);
+                    if (!request) return;
+
+                    $('#leaveEmployeeName').text( request.requestedBy);
+                    $('#leaveRequestType').text(request.leaveName);
+                    $('#leaveFromDate').text(helper.DateRangeFormat(request.leaveStartDate, request.leaveEndDate));
+                    $('#leaveReason').text(request.reason || 'N/A');
+                    $('#leaveTotalDays').text(request.totalDays);
+                    $('#leaveAppliedOn').text(helper.DateForamt1(request.createdOn));
+
+                    $('#leaveReviewModal').modal({
+                        centered: true,
+                        detachable: false,
+                        closable: true,
+                        autofocus: true,
+                    }).modal('show');
+                },
+
+                approveRequest: function() {
+                    this.BindPostObject('Approved');
+                    if (!this.validateComments()) {
+                        helper.ErrorToast("SAVE_FAIL");
+                        return;
+                    }
+                    $('#submitLoaderOverlay').show();
+                    console.log("Submitting Approve request:", this.objPost);
+
+                    $.ajax({
+                        url: '/api/Leave/ProcessHRAction',
+                        type: 'POST',
+                        data: JSON.stringify(this.objPost),
+                        dataType: "json",
+                        contentType: "application/json; charset=utf-8",
+                        success: (result) => {
+                            console.log("Approval success:", result);
+                            helper.SuccessToast("APPROVAL_SUCCESS");
+
+                            $('#leaveReviewModal').modal('hide');
+                            $('#leaveComments').val("");
+
+                            // Remove approved item
+                            this.data = this.data.filter(item => item.requestID !== parseInt(this.selectedRequestId));
+                            this.loadleaveGrid();
+                        },
+                        error: function(err) {
+                            console.error("Approval failed:", err);
+                            helper.ErrorToast(err.responseText || "SAVE_FAIL");
+                        },
+                        complete: function () {
+                            $('#submitLoaderOverlay').hide(); // Hide loader regardless of success or error
+                        }
+                    });
+                },
+
+                rejectRequest: function() {
+                    this.BindPostObject('Rejected');
+                    if (!this.validateComments()) {
+                        helper.ErrorToast("SAVE_FAIL");
+                        return;
+                    }
+                    $('#submitLoaderOverlay').show();
+                    console.log("Submitting Reject request:", this.objPost);
+
+                    $.ajax({
+                        url: '/api/Leave/ProcessHRAction',
+                        type: 'POST',
+                        data: JSON.stringify(this.objPost),
+                        dataType: "json",
+                        contentType: "application/json; charset=utf-8",
+                        success: (result) => {
+                            helper.SuccessToast("REJECTED_SUCCESS");
+                            this.data = this.data.filter(item => item.requestID !== parseInt(this.selectedRequestId));
+                            $('#leaveComments').val("");
+                            $('#leaveReviewModal').modal('hide');
+
+                            // Remove approved item
+                            this.data = this.data.filter(item => item.requestID !== parseInt(this.selectedRequestId));
+                            this.loadleaveGrid();
+                        },
+                        error: function(err) {
+                            console.error("Reject failed:", err);
+                            helper.ErrorToast(err.responseText || "REJECTED_FAIL");
+                        },
+                        complete: function () {
+                            $('#submitLoaderOverlay').hide(); // Hide loader regardless of success or error
+                        }
+                    });
+                },
+
+            };
+
+            $(document).ready(function() {
+                // Initialize dropdowns
+                $('.ui.dropdown').dropdown();
+
+                // Initialize accordion
+                $('.ui.accordion').accordion();
+
+                // Initialize tabs
+                $('.menu .item').tab();
+
+                // Initialize checkboxes
+                $('.ui.checkbox').checkbox();
+
+                function maintainSidebarHighlight() {
+                    const currentPath = window.location.pathname;
+
+                    $('.ui.vertical.menu .item').each(function () {
+                        const path = $(this).data('path');
+                        if (path && currentPath.startsWith(path)) {
+                            $(this).addClass('active');
+                        }
+                    });
+                }
+
+                // Tab navigation
+                $('.secondary.menu .item').on('click', function() {
+                    // $('.secondary.menu .item').removeClass('active');
+                    $(this).addClass('active');
+                    $('.tab-content').removeClass('active');
+
+                    const tabId = $(this).data('tab');
+
+                    setTimeout(function() {
+                        // Then show the selected tab
+                        $('#' + tabId + '-tab').addClass('active');
+
+                        maintainSidebarHighlight();
+
+                        if(tabId === 'dashboard') {
+                            const view = $('.menu .item.active').data('view') || 'week';
+                            const member = $('#teamMemberSelect').val() || 'Benny Chagur';
+                            renderCalendar(view, member);
+                        }
+                        if(tabId === 'summary') {
+                            // Initialize Leave Summary Card after clearing any existing content
+                            leaveSummary.initializeCards();
+                        }
+                    }.bind(this), 50);
+                });
+
+
+                //Leave Policies
+                leavePolicies.loadLeavePolicies();
+
+                //Leave Type
+                leaveTypes.fetchLeaveTypes();
+
+                //User Policy Mapping
+                $('#savebtn').on('click', userPolicyMapping.debounce(userPolicyMapping.save.bind(userPolicyMapping), 500));
+                //Initialize User Policy Mapping Grid
+                userPolicyMapping.initializeGrid();
+
+
+
+                //Initialize Leave Type Config Grid
+                leaveTypeConfig.initializeGrid();
+                leaveTypeConfig.initializeEvents();
+
+                //Leave Request Approvals
+                leaves.get();
+
+                ////////////////////////////////////////
+                leaveTypeConfig.initializeLeaveColorMap().then(() => {
+                    // Initial render
+                    renderCalendar('week', 'Benny Chagur');
+                }); // Do this before rendering calendar
+
+                //Initialize charts
+                const pieCtx = document.getElementById('pieChart').getContext('2d');
+                const pieChart = new Chart(pieCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Sick Leave', 'Casual Leave'],
+                        datasets: [{
+                            data: [45, 20, 15, 10, 5],
+                            backgroundColor: [
+                                '#21ba45',
+                                '#2185d0',
+                                '#fbbd08',
+                                '#db2828',
+                                '#6435c9'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                            }
+                        }
+                    }
+                });
+
+                const barCtx = document.getElementById('barChart').getContext('2d');
+                const barChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Sick', 'Casual'],
+                        datasets: [
+                            {
+                                label: 'Used',
+                                data: [15, 5, 3, 2, 1],
+                                backgroundColor: '#db2828'
+                            },
+                            {
+                                label: 'Remaining',
+                                data: [15, 10, 7, 8, 4],
+                                backgroundColor: '#21ba45'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            x: {
+                                stacked: false
+                            },
+                            y: {
+                                stacked: false
+                            }
+                        }
+                    }
+                });
+
+                const lineCtx = document.getElementById('lineChart').getContext('2d');
+                const lineChart = new Chart(lineCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [
+                            {
+                                label: 'Casual Leave (CL)',
+                                data: [2, 3, 1, 4, 2, 5, 8, 6, 3, 2, 1, 5],
+                                borderColor: '#21ba45',
+                                backgroundColor: 'rgba(33, 186, 69, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Sick Leave (SL)',
+                                data: [1, 2, 3, 1, 0, 1, 0, 1, 2, 1, 0, 2],
+                                borderColor: '#2185d0',
+                                backgroundColor: 'rgba(33, 133, 208, 0.1)',
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true
+                    }
+                });
+
+                const radarCtx = document.getElementById('radarChart').getContext('2d');
+                const radarChart = new Chart(radarCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['HR', 'IT', 'Finance', 'Marketing', 'Sales'],
+                        datasets: [
+                            {
+                                label: 'Standard Policy',
+                                data: [80, 70, 60, 90, 75],
+                                backgroundColor: 'rgba(33, 186, 69, 0.2)',
+                                borderColor: '#21ba45',
+                                pointBackgroundColor: '#21ba45'
+                            },
+                            {
+                                label: 'Executive Policy',
+                                data: [60, 80, 70, 50, 65],
+                                backgroundColor: 'rgba(33, 133, 208, 0.2)',
+                                borderColor: '#2185d0',
+                                pointBackgroundColor: '#2185d0'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true
+                    }
+                });
+
+                //Function to render calendar based on selected view and team member
+                function renderCalendar(view, member) {
+                    // Clear existing calendar data
+                    $('#calendarContainer').empty();
+
+                    // Example data structure for calendar events
+                    const calendarData = {
+                        'Benny Chagur': {
+                            week: [
+                                { day: 'Mon', event: 'Sick Leave (SL)' },
+                                { day: 'Tue', event: 'Casual Leave (CL)' },
+                                { day: 'Wed', event: '' },
+                                { day: 'Thu', event: '' },
+                                { day: 'Fri', event: 'Sick Leave (SL)' },
+                            ],
+                            month: [
+                                // Example month data
+                                { day: 1, event: 'Casual Leave (CL)' },
+                                { day: 2, event: '' },
+                                { day: 3, event: 'Sick Leave (SL)' },
+                                // Add more days as needed
+                            ],
+                            year: [
+                                // Example year data
+                                { month: 'January', events: ['Casual Leave (CL)', 'Sick Leave (SL)'] },
+                                { month: 'February', events: [] },
+                                // Add more months as needed
+                            ]
+                        },
+                        'John Doe': {
+                            week: [
+                                { day: 'Mon', event: '' },
+                                { day: 'Tue', event: 'Sick Leave (SL)' },
+                                { day: 'Wed', event: '' },
+                                { day: 'Thu', event: '' },
+                                { day: 'Fri', event: 'Casual Leave (CL)' },
+                            ],
+                            month: [
+                                // Add month data here
+                            ],
+                            year: [
+                                // Add year data here
+                            ]
+                        },
+                        'Jane Smith': {
+                            week: [
+                                { day: 'Mon', event: '' },
+                                { day: 'Tue', event: '' },
+                                { day: 'Wed', event: 'Sick Leave (SL)' },
+                                { day: 'Thu', event: '' },
+                                { day: 'Fri', event: '' },
+                            ],
+                            month: [
+                                // Add month data here
+                            ],
+                            year: [
+                                // Add year data here
+                            ]
+                        }
+                    };
+
+                    // Render calendar based on the selected view
+                    if (view === 'week') {
+                        const data = calendarData[member].week;
+                        let row = `<table class="ui celled table"><thead><tr><th>Team Member</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th</tr></thead><tbody><tr><td>${member}</td>`;
+                        data.forEach(day => {
+                            const color = leaveColorMap[day.event] || "#999";
+                            console.log(leaveColorMap[day.event]);
+                            row += `<td>${day.event ? `<div class="calendar-event ui label" style="background-color: ${color}; color: white;">${day.event}</div>` : ''}</td>`;
+                        });
+                        row += `</tr></tbody></table>`;
+                        $('#calendarContainer').append(row);
+                    } else if (view === 'month') {
+                        const data = calendarData[member].month;
+                        let monthGrid = `<table class="ui celled table"><thead><tr><th>Day</th><th>Event</th></tr></thead><tbody>`;
+                        data.forEach(day => {
+                            const color = leaveColorMap[day.event] || '#999';
+                            console.log(color);
+
+                            monthGrid += `<tr><td>${day.day}</td><td>${day.event ? `<div class="calendar-event ui label" style="background-color: ${color}; color: white;">${day.event}</div>` : ''}</td></tr>`;
+                        });
+                        monthGrid += `</tbody></table>`;
+                        $('#calendarContainer').append(monthGrid);
+                    } else if (view === 'year') {
+                        const data = calendarData[member].year;
+                        let yearGrid = `<table class="ui celled table"><thead><tr><th>Month</th><th>Events</th></tr></thead><tbody>`;
+                        data.forEach(month => {
+                            const eventsHTML = month.events.length > 0
+                                ? month.events.map(e => {
+                                    const color = leaveColorMap[e] || '#999';
+                                    return `<span class="ui label" style="background-color: ${color}; color: white; margin: 2px;">${e}</span>`;
+                                }).join(' ')
+                                : 'No Events';
+                            yearGrid += `<tr><td>${month.month}</td><td>${eventsHTML}</td></tr>`;
+                        });
+                        yearGrid += `</tbody></table>`;
+                        $('#calendarContainer').append(yearGrid);
+                    }
+                }
+
+                // Event listener for view switching
+                $('.menu .item').on('click', function() {
+                    const view = $(this).data('view');
+                    const member = $('#teamMemberSelect').val();
+                    renderCalendar(view, member);
+                    $('.menu .item').removeClass('active');
+                    $(this).addClass('active');
+                });
+
+                // Event listener for team member selection
+                $('#teamMemberSelect').on('change', function() {
+                    const view = $('.menu .item.active').data('view');
+                    const member = $(this).val();
+                    renderCalendar(view, member);
+                });
+
+
+
+            });
+        </script>
+    }
+</body>
+</html>
+
+            

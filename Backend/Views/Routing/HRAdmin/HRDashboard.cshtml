@@ -1,0 +1,367 @@
+﻿<link rel="stylesheet" type="text/css" href="~/css/Dashboard.css" />
+
+<!-- FullCalendar CSS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+
+<!-- FullCalendar JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+<style>
+    .ui.modal.calendar-event-modal {
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        max-height: 80vh !important;
+        overflow: hidden !important;
+        position: fixed !important; /* Important for centering */
+    }
+
+
+    .ui.modal.calendar-event-modal .scrolling.content {
+        max-height: 60vh !important;
+        overflow-y: auto !important;
+    }
+
+</style>
+
+@* CARDS *@
+<div class="mt-5 header-container3">
+    <div class="ui three column stackable grid container">
+        <div class="column">
+            <div class="ui red card" data-title="Number of users who do not have an approver assigned to them" data-position="bottom center">
+                <div class="content">
+                    <div class="ui center aligned huge header">Missing Approver</div>
+                    <hr />
+                </div>
+                <div class="extra-content">
+                    <div class="center aligned author">
+                        <div class="ui statistic">
+                            <div class="value" id="usersWithoutApprovers">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="column">
+            <div class="ui red card" data-title="Number of Users without Secondary Approver assigned to them" data-position="bottom center">
+                <div class="content">
+                    <div class="ui center aligned huge header">Missing Secondary</div>
+                    <hr />
+                </div>
+                <div class="extra-content">
+                    <div class="center aligned author">
+                        <div class="ui statistic">
+                            <div class="value" id="usersWithoutSecondaryApprovers">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="column">
+            <div class="ui red card" data-title="Number of Users Who have not submitted Timesheet since 2 or more weeks" data-position="bottom center">
+                <div class="content">
+                    <div class="ui center aligned huge header">Defaulters</div>
+                    <hr />
+                </div>
+                <div class="extra-content">
+                    <div class="center aligned author">
+                        <div class="ui statistic">
+                            <div class="value" id="defaulters" style="color:red;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="ui stackable grid" style="margin: 2rem !important;">
+    <div class="calendar-container" style="display: flex; gap: 2rem; justify-content: center; align-items: flex-start; margin-left: 6.5rem;">
+        <div class="calendar-card" style="flex: 1; min-width: 50%;">
+            <!--<div class="ui card">-->
+                <div class="ui segment">
+                    <div class="header">Weekly Leave Grid</div>
+                </div>
+                <div class="content" style="flex-grow: 1;">
+                    <div class="ui form">
+                        <div class="field">
+                            <div class="ui buttons">
+                                <button class="ui button" onclick="changeWeek(0)">This Week</button>
+                                <button class="ui button" onclick="changeWeek(1)">Next Week</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="weekly-leave-grid" style="overflow-x: auto; overflow-y: auto; max-height: 500px; margin-top: 1rem;"></div>
+                    @* <button class="ui primary button" style="margin-top: 1rem;" onclick="exportWeeklyGrid()">Export to Excel</button> *@
+                </div>
+            </div>
+        </div>
+
+    <div class="calendar-card" style="flex: 1; max-width: 55%;">
+        <!--<div class="ui card" style="width: 100%; height: 100%; padding: 1rem; display: flex; flex-direction: column;">-->
+                <div class="ui segment">
+                    <div class="header">Monthly Leave Calendar</div>
+                </div>
+                <div class="content" style="flex-grow: 1;">
+                    <div id="leave-calendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="ui centered modal calendar-event-modal">
+    <i class="close icon"></i>
+    <div class="header">Leave Details</div>
+    <div class="scrolling content" id="calendar-event-modal-content"></div>
+</div>
+
+
+<script>
+    var dashboardData = {};
+
+    dashboardData.noApproverCnt = function () {
+        fetch('/api/Dashboard/getmissingapprovercount')
+            .then(response => {
+                return response.json();
+            })
+            .then(data => {
+                $('#usersWithoutApprovers').text(data.noApproverCount);
+                $('#usersWithoutSecondaryApprovers').text(data.noSecApproverCount);
+            })
+    };
+
+    dashboardData.defaulterCount = function () {
+        fetch('/api/Dashboard/getdefaulterscount')
+            .then(response => response.json())
+            .then(data => {
+                $('#defaulters').text(data.defaultersCount);
+            })
+    };
+
+        let weekOffset = 0;
+
+    async function buildWeeklyLeaveGrid() {
+        const res = await fetch('/api/Dashboard/GetEmployeeAttendance');
+        const data = await res.json();
+
+        const users = [...new Set(data.map(d => d.name))];
+
+        const start = getMondayOfCurrentWeek(weekOffset);
+        const weekDates = Array.from({ length: 5 }, (_, i) => new Date(start.getTime() + i * 86400000));
+
+        let html = `<table class="ui very compact celled table"><thead><tr><th>Employee</th>`;
+        html += weekDates.map(d => `<th>${d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })}</th>`).join('');
+        html += `</tr></thead><tbody>`;
+
+        users.forEach(user => {
+            html += `<tr><td><b>${user}</b></td>`;
+
+            weekDates.forEach(date => {
+                const dateStr = date.toISOString().split('T')[0];
+                const cellDate = new Date(date); // ✅ already a local date object
+                cellDate.setHours(0, 0, 0, 0);
+
+
+                    const leave = data.find(l => {
+                        if (l.name !== user) return false;
+
+                        const start = l.leaveStartDate || l.leaveDate;
+                        const end = l.leaveEndDate || l.leaveDate;
+
+                        if (!start || !end) return false;
+
+                        const leaveStart = new Date(start);
+                        leaveStart.setHours(0, 0, 0, 0);
+
+                        const leaveEnd = new Date(end);
+                        leaveEnd.setHours(0, 0, 0, 0);
+
+                        const normalizedCellDate = new Date(cellDate);
+                        normalizedCellDate.setHours(0, 0, 0, 0);
+
+                        return normalizedCellDate >= leaveStart && normalizedCellDate <= leaveEnd;
+                    });
+
+
+                if (leave) {
+                    html += `<td style="background:${leave.colorCode || '#999'}; color:#fff; text-align:center;"
+                                title="${leave.leaveName || 'Leave'} - ${leave.dayType || 'Full Day'}\n${leave.reason || ''}">
+                                ${leave.dayType === 'First Half' ? 'FH' : leave.dayType === 'Second Half' ? 'SH' : 'FD'}
+                             </td>`;
+                } else {
+                    html += `<td style="text-align:center;">-</td>`;
+                }
+            });
+
+            html += `</tr>`;
+        });
+
+        html += `</tbody></table>`;
+        document.getElementById('weekly-leave-grid').innerHTML = html;
+    }
+
+    function getMondayOfCurrentWeek(offset = 0) {
+        const today = new Date();
+        const day = today.getDay();
+        const monday = new Date(today.setDate(today.getDate() - day + (day === 0 ? -6 : 1) + offset * 7));
+        return new Date(monday.setHours(0, 0, 0, 0));
+    }
+
+    function changeWeek(offset) {
+        weekOffset = offset;
+        buildWeeklyLeaveGrid();
+    }
+
+    function exportWeeklyGrid() {
+        alert("Excel Export Coming Soon!");
+    }
+
+    buildWeeklyLeaveGrid();
+
+                  function fetchAttendanceEvents(fetchInfo, successCallback, failureCallback) {
+        fetch('/api/Dashboard/GetEmployeeAttendance')
+            .then(res => res.json())
+            .then(data => {
+                const groupedEvents = {};
+
+                data.forEach(item => {
+                    const start = new Date(item.leaveStartDate || item.leaveDate);
+                    const end = new Date(item.leaveEndDate || item.leaveDate);
+
+                    start.setHours(0, 0, 0, 0);
+                    end.setHours(0, 0, 0, 0);
+
+                    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                        const day = d.getDay();
+                        if (day === 0 || day === 6) continue; // skip weekends
+
+                        const dateKey = formatToYYYYMMDD(d);
+                        const leaveKey = `${dateKey}_${item.leaveName}`;
+
+                        if (!groupedEvents[leaveKey]) {
+                            groupedEvents[leaveKey] = {
+                                title: `${item.leaveName}`, // no user names here
+                                start: dateKey,
+                                allDay: true,
+                                backgroundColor: item.colorCode || '#888',
+                                borderColor: item.colorCode || '#555',
+                                extendedProps: {
+                                    leaveType: item.leaveName,
+                                    users: []
+                                }
+                            };
+                        }
+
+                        // Push user data into that leave type for that day
+                        groupedEvents[leaveKey].extendedProps.users.push({
+                            name: item.name,
+                            leaveStartDate: item.leaveStartDate,
+                            leaveEndDate: item.leaveEndDate,
+                            leaveDate: item.leaveDate,
+                            dayType: item.dayType,
+                            reason: item.reason,
+                            totalDays: item.totalDays,
+                            requestDate: item.requestDate
+                        });
+                    }
+                });
+
+                const finalEvents = Object.values(groupedEvents);
+                successCallback(finalEvents);
+            })
+            .catch(err => {
+                console.error('Error fetching events', err);
+                failureCallback(err);
+            });
+    }
+
+    function formatToYYYYMMDD(date) {
+        return date.toISOString().split('T')[0];
+    }
+
+
+    function formatToYYYYMMDD(date) {
+        return date.toISOString().split('T')[0];
+    }
+
+
+    function formatToYYYYMMDD(date) {
+        const d = new Date(date); // ensure it's a Date object
+        return d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+    }
+
+
+    $(document).ready(function () {
+        $('.ui.card').popup();
+        dashboardData.noApproverCnt();
+        dashboardData.defaulterCount();
+
+            
+        const calendarEl = document.getElementById('leave-calendar');
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev today',
+                center: 'title',
+                right: 'next',
+            },
+            events: fetchAttendanceEvents,
+
+            eventClick: function(info) {
+                const leaveType = info.event.extendedProps.leaveType;
+                const clickedDate = info.event.start;
+                console.log(clickedDate);
+
+                const clickedDateStr = formatToYYYYMMDD(new Date(clickedDate)); 
+                console.log(clickedDateStr);
+
+
+                const users = info.event.extendedProps.users || [];
+
+                const filteredUsers = users.filter(u => {
+                    const leaveDateStr = u.leaveDate?.split('T')[0];
+                    console.log("Comparing API leaveDate:", leaveDateStr, "with clickedDateStr:", clickedDateStr);
+                    return leaveDateStr === clickedDateStr;
+                });
+                console.log(filteredUsers);
+
+                let html = `<h4>${leaveType} - ${clickedDate.toDateString()}</h4>`;
+
+                if (filteredUsers.length > 0) {
+                    filteredUsers.forEach(u => {
+                        html += `
+                            <div class="ui segment">
+                                <h5 class="ui header">${u.name}</h5>
+                                <p><strong>Leave Date:</strong> ${formatToYYYYMMDD(u.leaveDate)}</p>
+                                <p><strong>Day Type:</strong> ${u.dayType}</p>
+                                <p><strong>Total Days:</strong> ${u.totalDays}</p>
+                                <p><strong>Reason:</strong> ${u.reason || 'N/A'}</p>
+                                <p><strong>Request Date:</strong> ${formatToYYYYMMDD(u.requestDate)}</p>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += `<p>No leave details found for this date.</p>`;
+                }
+
+                document.getElementById('calendar-event-modal-content').innerHTML = html;
+                $('.ui.modal.calendar-event-modal').modal('show').modal('refresh');
+            },
+
+            eventDidMount: function (info) {
+                const props = info.event.extendedProps;
+                info.el.title = `${props.leaveType} - ${props.users.length} user(s)`;
+            },            
+            height: "auto"
+        });
+        calendar.render();
+
+
+    });
+</script>
